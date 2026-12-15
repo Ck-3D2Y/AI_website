@@ -87,6 +87,7 @@ const state = {
 const canvas = document.getElementById('flow-canvas');
 const flowStage = document.getElementById('flow-stage');
 const playPanel = document.getElementById('play-panel');
+const themeToggle = document.getElementById('theme-toggle');
 const flowHud = document.getElementById('flow-hud');
 const flowHudToggle = document.getElementById('flow-hud-toggle');
 const flowFrameNum = document.getElementById('flow-frame-num');
@@ -734,22 +735,132 @@ window.addEventListener('pointerup', () => {
 // ============================================================================
 // Flow Engine Loop
 // ============================================================================
+/**
+ * Draw a minimal, centered PCB circuit-board pattern with subtle current pulses
+ * behind the 3D hardware so it frames the center without stealing attention.
+ */
+function drawCircuitBackground(ctx, width, height, time, isLight) {
+  const cx = width * 0.5;
+  const cy = height * 0.5;
+  const span = Math.min(width, height) * 0.42;
+
+  const traceColor = isLight ? 'rgba(0, 0, 0, 0.065)' : 'rgba(255, 255, 255, 0.055)';
+  const padColor = isLight ? 'rgba(0, 0, 0, 0.12)' : 'rgba(255, 255, 255, 0.11)';
+  const pulseColor = isLight ? 'rgba(0, 113, 227, 0.42)' : 'rgba(41, 151, 255, 0.45)';
+
+  // Symmetrical 45-degree chamfered PCB traces radiating from the center
+  const traces = [
+    [
+      [cx - span * 0.18, cy],
+      [cx - span * 0.45, cy],
+      [cx - span * 0.62, cy - span * 0.17],
+      [cx - span * 0.95, cy - span * 0.17],
+    ],
+    [
+      [cx + span * 0.18, cy],
+      [cx + span * 0.45, cy],
+      [cx + span * 0.62, cy + span * 0.17],
+      [cx + span * 0.95, cy + span * 0.17],
+    ],
+    [
+      [cx, cy - span * 0.16],
+      [cx, cy - span * 0.42],
+      [cx + span * 0.18, cy - span * 0.6],
+      [cx + span * 0.18, cy - span * 0.92],
+    ],
+    [
+      [cx, cy + span * 0.16],
+      [cx, cy + span * 0.42],
+      [cx - span * 0.18, cy + span * 0.6],
+      [cx - span * 0.18, cy + span * 0.92],
+    ],
+    [
+      [cx - span * 0.14, cy - span * 0.14],
+      [cx - span * 0.38, cy - span * 0.38],
+      [cx - span * 0.72, cy - span * 0.38],
+    ],
+    [
+      [cx + span * 0.14, cy + span * 0.14],
+      [cx + span * 0.38, cy + span * 0.38],
+      [cx + span * 0.72, cy + span * 0.38],
+    ],
+    [
+      [cx + span * 0.14, cy - span * 0.14],
+      [cx + span * 0.36, cy - span * 0.36],
+      [cx + span * 0.72, cy - span * 0.36],
+    ],
+    [
+      [cx - span * 0.14, cy + span * 0.14],
+      [cx - span * 0.36, cy + span * 0.36],
+      [cx - span * 0.72, cy + span * 0.36],
+    ],
+  ];
+
+  ctx.save();
+  ctx.lineWidth = 1.25;
+  ctx.strokeStyle = traceColor;
+
+  // Central faint IC ring
+  ctx.beginPath();
+  ctx.arc(cx, cy, span * 0.16, 0, Math.PI * 2);
+  ctx.stroke();
+
+  traces.forEach((pts, idx) => {
+    ctx.beginPath();
+    pts.forEach(([x, y], i) => {
+      if (i === 0) ctx.moveTo(x, y);
+      else ctx.lineTo(x, y);
+    });
+    ctx.stroke();
+
+    // Terminal via pad
+    const [ex, ey] = pts[pts.length - 1];
+    ctx.beginPath();
+    ctx.arc(ex, ey, 3, 0, Math.PI * 2);
+    ctx.strokeStyle = padColor;
+    ctx.stroke();
+    ctx.strokeStyle = traceColor;
+
+    // Subtle current pulse flowing along the trace
+    if (!engine.reducedMotion) {
+      const segCount = pts.length - 1;
+      const tTotal = ((time * 0.32 + idx * 0.19) % 1) * segCount;
+      const sIdx = Math.min(segCount - 1, Math.floor(tTotal));
+      const frac = tTotal - sIdx;
+      const [x0, y0] = pts[sIdx];
+      const [x1, y1] = pts[sIdx + 1];
+      const px = x0 + (x1 - x0) * frac;
+      const py = y0 + (y1 - y0) * frac;
+
+      ctx.fillStyle = pulseColor;
+      ctx.beginPath();
+      ctx.arc(px, py, 2.2, 0, Math.PI * 2);
+      ctx.fill();
+    }
+  });
+  ctx.restore();
+}
+
 const engine = new FlowEngine(canvas, (frame) => {
   const { ctx, width, height, progress, chapterIndex, chapterProgress, time } = frame;
+  const isLight = document.documentElement.dataset.theme === 'light';
 
-  // Studio Black Radial Background
+  // Studio Radial Background (adapts to Dark / Light theme)
   const bg = ctx.createRadialGradient(
-    width * 0.56,
-    height * 0.46,
+    width * 0.52,
+    height * 0.48,
     20,
-    width * 0.56,
+    width * 0.52,
     height * 0.5,
     Math.max(width, height) * 0.72
   );
-  bg.addColorStop(0, '#16161b');
-  bg.addColorStop(1, '#000000');
+  bg.addColorStop(0, isLight ? '#ffffff' : '#16161b');
+  bg.addColorStop(1, isLight ? '#eef0f5' : '#000000');
   ctx.fillStyle = bg;
   ctx.fillRect(0, 0, width, height);
+
+  // Minimal centered animated circuit board behind the 3D model
+  drawCircuitBackground(ctx, width, height, time, isLight);
 
   const scene = new Scene3D(width, height, width < 900 ? 390 : 540);
   const autoYaw = Math.sin(progress * Math.PI * 2) * 0.25;
@@ -764,7 +875,7 @@ const engine = new FlowEngine(canvas, (frame) => {
   scene.render(ctx);
 
   // Subtle floor reflection line
-  ctx.strokeStyle = 'rgba(255, 255, 255, 0.06)';
+  ctx.strokeStyle = isLight ? 'rgba(0, 0, 0, 0.08)' : 'rgba(255, 255, 255, 0.06)';
   ctx.lineWidth = 1;
   ctx.beginPath();
   ctx.moveTo(width * 0.25, height * 0.84);
@@ -796,6 +907,19 @@ function syncScrollProgress() {
 
 window.addEventListener('scroll', syncScrollProgress, { passive: true });
 flowScrubber.addEventListener('input', (e) => engine.scrubToFrame(parseInt(e.target.value, 10)));
+
+themeToggle.addEventListener('click', () => {
+  const isLight = document.documentElement.dataset.theme === 'light';
+  if (isLight) {
+    delete document.documentElement.dataset.theme;
+    themeToggle.textContent = 'Light';
+    themeToggle.setAttribute('aria-pressed', 'false');
+  } else {
+    document.documentElement.dataset.theme = 'light';
+    themeToggle.textContent = 'Dark';
+    themeToggle.setAttribute('aria-pressed', 'true');
+  }
+});
 
 flowHudToggle.addEventListener('click', () => {
   const pressed = flowHudToggle.getAttribute('aria-pressed') === 'true';
