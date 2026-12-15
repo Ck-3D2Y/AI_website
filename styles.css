@@ -1,0 +1,606 @@
+/* ==========================================================================
+   The Thinking Machine — Apple-Inspired Studio 3D Flow Stylesheet
+   ========================================================================== */
+
+:root {
+  --bg: #000000;
+  --surface: #0b0b0d;
+  --card: rgba(20, 20, 24, 0.78);
+  --border: rgba(255, 255, 255, 0.12);
+  --border-strong: rgba(255, 255, 255, 0.24);
+
+  --text: #f5f5f7;
+  --text-secondary: #a1a1a6;
+  --text-muted: #6e6e73;
+
+  --accent: #2997ff;
+  --brass: #d4b475;
+
+  --font-sans: -apple-system, BlinkMacSystemFont, "SF Pro Display", "SF Pro Text",
+    "Helvetica Neue", Arial, sans-serif;
+  --font-mono: "SF Mono", ui-monospace, SFMono-Regular, Menlo, Monaco, monospace;
+}
+
+*,
+*::before,
+*::after {
+  box-sizing: border-box;
+}
+
+html {
+  scroll-behavior: smooth;
+  background: var(--bg);
+  color: var(--text);
+  font-family: var(--font-sans);
+  -webkit-font-smoothing: antialiased;
+  -moz-osx-font-smoothing: grayscale;
+}
+
+body {
+  margin: 0;
+  overflow-x: clip;
+  line-height: 1.5;
+}
+
+a {
+  color: var(--accent);
+  text-decoration: none;
+}
+
+a:hover {
+  text-decoration: underline;
+}
+
+code {
+  font-family: var(--font-mono);
+  font-size: 0.86em;
+  background: rgba(255, 255, 255, 0.08);
+  padding: 0.1em 0.4em;
+  border-radius: 5px;
+  color: var(--text);
+}
+
+/* --------------------------------------------------------------------------
+   Top Navigation Bar
+   -------------------------------------------------------------------------- */
+.top-bar {
+  position: fixed;
+  top: 0;
+  left: 0;
+  right: 0;
+  z-index: 50;
+  height: 48px;
+  padding: 0 22px;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 16px;
+  background: rgba(0, 0, 0, 0.72);
+  backdrop-filter: saturate(180%) blur(20px);
+  -webkit-backdrop-filter: saturate(180%) blur(20px);
+  border-bottom: 1px solid rgba(255, 255, 255, 0.08);
+}
+
+.brand {
+  color: var(--text);
+  font-size: 0.92rem;
+  font-weight: 600;
+  letter-spacing: -0.015em;
+  white-space: nowrap;
+}
+
+.brand:hover {
+  text-decoration: none;
+}
+
+.era-nav {
+  display: none;
+  align-items: center;
+  gap: 20px;
+}
+
+@media (min-width: 960px) {
+  .era-nav {
+    display: flex;
+  }
+}
+
+.era-nav a {
+  color: var(--text-secondary);
+  font-size: 0.76rem;
+  font-weight: 400;
+  letter-spacing: -0.01em;
+  transition: color 0.2s ease;
+  white-space: nowrap;
+}
+
+.era-nav a:hover {
+  color: var(--text);
+  text-decoration: none;
+}
+
+.era-nav a.active {
+  color: var(--text);
+  font-weight: 600;
+}
+
+.top-actions {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+
+.pill-btn {
+  height: 26px;
+  padding: 0 11px;
+  border-radius: 999px;
+  border: 1px solid var(--border);
+  background: rgba(255, 255, 255, 0.06);
+  color: var(--text-secondary);
+  font-family: inherit;
+  font-size: 0.74rem;
+  font-weight: 500;
+  cursor: pointer;
+  white-space: nowrap;
+  transition: all 0.18s ease;
+}
+
+.pill-btn:hover {
+  color: var(--text);
+  border-color: var(--border-strong);
+}
+
+.pill-btn[aria-pressed="true"] {
+  background: var(--text);
+  color: #000000;
+  border-color: var(--text);
+}
+
+.scroll-hairline {
+  position: fixed;
+  top: 48px;
+  left: 0;
+  right: 0;
+  height: 1px;
+  z-index: 49;
+  background: rgba(255, 255, 255, 0.06);
+}
+
+.scroll-hairline-fill {
+  height: 100%;
+  width: 0%;
+  background: var(--text);
+}
+
+/* --------------------------------------------------------------------------
+   Hero Section
+   -------------------------------------------------------------------------- */
+.hero {
+  min-height: 100dvh;
+  display: grid;
+  place-items: center;
+  padding: 96px 24px 64px;
+  background: radial-gradient(ellipse 80% 60% at 50% 40%, #141418 0%, #000000 75%);
+  text-align: center;
+}
+
+.hero-inner {
+  max-width: 780px;
+}
+
+.hero-kicker {
+  font-size: 0.85rem;
+  font-weight: 600;
+  letter-spacing: 0.04em;
+  color: var(--brass);
+  margin: 0 0 14px;
+}
+
+.hero-title {
+  font-size: clamp(2.8rem, 7vw, 5.2rem);
+  font-weight: 600;
+  line-height: 1.04;
+  letter-spacing: -0.04em;
+  margin: 0 0 22px;
+  color: var(--text);
+}
+
+.hero-subtitle {
+  font-size: clamp(1.05rem, 2.1vw, 1.32rem);
+  font-weight: 400;
+  color: var(--text-secondary);
+  max-width: 610px;
+  margin: 0 auto 36px;
+  letter-spacing: -0.01em;
+}
+
+.hero-actions {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  align-items: center;
+  gap: 20px;
+}
+
+.btn-primary {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  height: 44px;
+  padding: 0 24px;
+  border-radius: 999px;
+  background: var(--text);
+  color: #000000;
+  font-size: 0.94rem;
+  font-weight: 500;
+  transition: opacity 0.18s ease, transform 0.18s ease;
+}
+
+.btn-primary:hover {
+  text-decoration: none;
+  opacity: 0.9;
+  transform: translateY(-1px);
+}
+
+.btn-link {
+  font-size: 0.96rem;
+  font-weight: 500;
+  color: var(--accent);
+}
+
+/* --------------------------------------------------------------------------
+   Flow Stage & Sticky 3D Viewport
+   -------------------------------------------------------------------------- */
+.flow-stage {
+  position: relative;
+  background: #000000;
+}
+
+.sticky-viewport {
+  position: sticky;
+  top: 0;
+  height: 100dvh;
+  width: 100%;
+  overflow: hidden;
+  z-index: 1;
+}
+
+#flow-canvas {
+  display: block;
+  width: 100%;
+  height: 100%;
+  cursor: grab;
+  touch-action: pan-y;
+}
+
+#flow-canvas:active {
+  cursor: grabbing;
+}
+
+.orbit-hint {
+  position: absolute;
+  top: 66px;
+  left: 50%;
+  transform: translateX(-50%);
+  font-size: 0.72rem;
+  letter-spacing: 0.04em;
+  color: var(--text-muted);
+  pointer-events: none;
+}
+
+/* Optional Flow HUD */
+.flow-hud {
+  position: absolute;
+  top: 66px;
+  right: 22px;
+  width: 240px;
+  padding: 12px 14px;
+  border-radius: 14px;
+  background: var(--card);
+  backdrop-filter: saturate(180%) blur(20px);
+  -webkit-backdrop-filter: saturate(180%) blur(20px);
+  border: 1px solid var(--border);
+  z-index: 20;
+  font-variant-numeric: tabular-nums;
+}
+
+.flow-hud.hidden {
+  display: none;
+}
+
+.flow-hud-row {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  margin-bottom: 8px;
+}
+
+.hud-label {
+  font-family: var(--font-mono);
+  font-size: 0.65rem;
+  color: var(--text-muted);
+  letter-spacing: 0.08em;
+}
+
+.frame-badge {
+  font-family: var(--font-mono);
+  font-size: 0.62rem;
+  padding: 2px 6px;
+  border-radius: 999px;
+  border: 1px solid var(--border);
+  color: var(--text-secondary);
+}
+
+.frame-badge.keyframe {
+  color: var(--brass);
+  border-color: rgba(212, 180, 117, 0.45);
+}
+
+.flow-hud-metrics {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  gap: 6px;
+  margin-bottom: 8px;
+}
+
+.m-key {
+  display: block;
+  font-family: var(--font-mono);
+  font-size: 0.58rem;
+  color: var(--text-muted);
+}
+
+.m-val {
+  font-family: var(--font-mono);
+  font-size: 0.74rem;
+  color: var(--text);
+}
+
+.flow-hud input[type="range"] {
+  width: 100%;
+  accent-color: var(--text);
+}
+
+/* Micro-Lab Control Bar (bottom-left/center, unobtrusive) */
+.play-panel {
+  position: absolute;
+  bottom: 24px;
+  right: 24px;
+  width: min(360px, calc(100vw - 32px));
+  padding: 16px 18px;
+  border-radius: 18px;
+  background: var(--card);
+  backdrop-filter: saturate(180%) blur(24px);
+  -webkit-backdrop-filter: saturate(180%) blur(24px);
+  border: 1px solid var(--border);
+  z-index: 25;
+}
+
+.lab-head {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  margin-bottom: 10px;
+}
+
+.lab-title {
+  margin: 0;
+  font-size: 0.78rem;
+  font-weight: 600;
+  letter-spacing: 0.04em;
+  text-transform: uppercase;
+  color: var(--text-secondary);
+}
+
+.lab-readout {
+  font-family: var(--font-mono);
+  font-size: 0.74rem;
+  color: var(--brass);
+  font-variant-numeric: tabular-nums;
+}
+
+.lab-row {
+  display: flex;
+  gap: 8px;
+  flex-wrap: wrap;
+  margin-bottom: 8px;
+}
+
+.lab-row:last-child {
+  margin-bottom: 0;
+}
+
+.lab-btn {
+  flex: 1;
+  min-width: 72px;
+  height: 32px;
+  padding: 0 10px;
+  border-radius: 9px;
+  border: 1px solid var(--border);
+  background: rgba(255, 255, 255, 0.05);
+  color: var(--text);
+  font-family: inherit;
+  font-size: 0.78rem;
+  font-weight: 500;
+  cursor: pointer;
+  transition: background-color 0.16s ease, border-color 0.16s ease;
+}
+
+.lab-btn:hover {
+  background: rgba(255, 255, 255, 0.12);
+}
+
+.lab-btn.active {
+  background: var(--text);
+  color: #000000;
+  border-color: var(--text);
+}
+
+.lab-slider-group {
+  width: 100%;
+  margin-bottom: 8px;
+}
+
+.lab-slider-head {
+  display: flex;
+  justify-content: space-between;
+  font-size: 0.76rem;
+  color: var(--text-secondary);
+  margin-bottom: 2px;
+}
+
+.lab-slider-head output {
+  font-family: var(--font-mono);
+  color: var(--text);
+}
+
+.play-panel input[type="range"] {
+  width: 100%;
+  accent-color: var(--brass);
+}
+
+.lab-note {
+  font-size: 0.76rem;
+  color: var(--text-secondary);
+  margin: 6px 0 0;
+}
+
+/* --------------------------------------------------------------------------
+   Scrollytelling Track & Editorial Cards
+   -------------------------------------------------------------------------- */
+.scroll-track {
+  position: relative;
+  z-index: 10;
+  margin-top: -100dvh;
+  pointer-events: none;
+}
+
+.flow-chapter {
+  min-height: 140dvh;
+  padding: 20vh 32px 20vh;
+  scroll-margin-top: 64px;
+  display: flex;
+  align-items: flex-start;
+  justify-content: flex-start;
+}
+
+.flow-chapter-tall {
+  min-height: 165dvh;
+}
+
+.editorial-card {
+  pointer-events: auto;
+  max-width: 390px;
+  padding: 24px 26px;
+  border-radius: 20px;
+  background: rgba(14, 14, 17, 0.8);
+  backdrop-filter: saturate(180%) blur(24px);
+  -webkit-backdrop-filter: saturate(180%) blur(24px);
+  border: 1px solid var(--border);
+}
+
+.era-year {
+  display: inline-block;
+  font-size: 0.75rem;
+  font-weight: 600;
+  letter-spacing: 0.05em;
+  text-transform: uppercase;
+  color: var(--brass);
+  margin-bottom: 8px;
+}
+
+.editorial-card h2 {
+  font-size: 1.65rem;
+  font-weight: 600;
+  line-height: 1.15;
+  letter-spacing: -0.03em;
+  margin: 0 0 12px;
+}
+
+.editorial-card p {
+  font-size: 0.94rem;
+  color: var(--text-secondary);
+  margin: 0 0 12px;
+}
+
+.editorial-card p:last-child {
+  margin-bottom: 0;
+}
+
+.interaction-cue {
+  padding-top: 10px;
+  border-top: 1px solid rgba(255, 255, 255, 0.08);
+  color: var(--text) !important;
+  font-size: 0.86rem !important;
+}
+
+@media (max-width: 900px) {
+  .flow-chapter {
+    justify-content: center;
+    padding: 10vh 16px 18vh;
+  }
+
+  .editorial-card {
+    max-width: 100%;
+  }
+
+  .play-panel {
+    left: 16px;
+    right: 16px;
+    bottom: 14px;
+    width: auto;
+    padding: 14px 16px;
+  }
+}
+
+/* --------------------------------------------------------------------------
+   About Dialog
+   -------------------------------------------------------------------------- */
+.about-dialog {
+  max-width: 480px;
+  width: calc(100vw - 32px);
+  border-radius: 18px;
+  border: 1px solid var(--border-strong);
+  background: #111114;
+  color: var(--text);
+  padding: 22px 24px;
+}
+
+.about-dialog::backdrop {
+  background: rgba(0, 0, 0, 0.72);
+  backdrop-filter: blur(8px);
+}
+
+.dialog-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  margin-bottom: 12px;
+}
+
+.dialog-head h2 {
+  margin: 0;
+  font-size: 1.15rem;
+}
+
+.close-btn {
+  width: 28px;
+  height: 28px;
+  border-radius: 50%;
+  border: 1px solid var(--border);
+  background: rgba(255, 255, 255, 0.06);
+  color: var(--text);
+  cursor: pointer;
+}
+
+.about-dialog p {
+  color: var(--text-secondary);
+  font-size: 0.92rem;
+  margin: 0 0 10px;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  html {
+    scroll-behavior: auto;
+  }
+}

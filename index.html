@@ -1,0 +1,185 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>The Thinking Machine — How AI Came to Be</title>
+  <meta
+    name="description"
+    content="An interactive 3D explorable tracing how artificial intelligence evolved from the first mechanical computers to modern neural architectures."
+  />
+  <link rel="stylesheet" href="styles.css" />
+</head>
+<body>
+  <!-- Minimal Apple-style Frosted Header -->
+  <header class="top-bar" role="banner">
+    <a href="#hero" class="brand">The Thinking Machine</a>
+
+    <nav class="era-nav" aria-label="Historical Eras">
+      <a href="#era-1" data-nav="0">1843 · Logic</a>
+      <a href="#era-2" data-nav="1">1951 · Mainframe</a>
+      <a href="#era-3" data-nav="2">1958 · Perceptron</a>
+      <a href="#era-4" data-nav="3">1986 · Deep Nets</a>
+      <a href="#era-5" data-nav="4">Today · Attention</a>
+    </nav>
+
+    <div class="top-actions">
+      <button id="flow-hud-toggle" class="pill-btn" type="button" aria-pressed="false" title="Inspect Flow Timeline">
+        Flow
+      </button>
+      <button id="about-btn" class="pill-btn" type="button">About</button>
+    </div>
+  </header>
+
+  <div class="scroll-hairline" aria-hidden="true">
+    <div id="scroll-hairline-fill" class="scroll-hairline-fill"></div>
+  </div>
+
+  <!-- Hero Section: Stark Studio Black, Tight Typography -->
+  <section id="hero" class="hero">
+    <div class="hero-inner">
+      <p class="hero-kicker">An Interactive History of Intelligence</p>
+      <h1 class="hero-title">From brass gears<br />to thinking machines.</h1>
+      <p class="hero-subtitle">
+        Before software could learn, engineers had to teach metal, glass, and electricity how to reason.
+        Scroll to explore five breakthroughs in 3D—and operate each machine yourself.
+      </p>
+      <div class="hero-actions">
+        <a href="#flow-stage" class="btn-primary">Begin the Journey</a>
+        <a href="#era-3" class="btn-link">Jump to 1958 Perceptron ›</a>
+      </div>
+    </div>
+  </section>
+
+  <!-- ===================================================================
+       FLOW STAGE: Sticky Full-Viewport 3D Studio + Scrollytelling Eras
+       =================================================================== -->
+  <main id="flow-stage" class="flow-stage">
+    <div class="sticky-viewport">
+      <canvas id="flow-canvas" aria-label="Interactive 3D hardware visualization"></canvas>
+
+      <!-- Subtle Drag-to-Orbit Hint -->
+      <div class="orbit-hint" aria-hidden="true">Drag anywhere in 3D space to orbit</div>
+
+      <!-- Optional Flow Sequence Inspector (hidden by default for clean Apple look) -->
+      <aside id="flow-hud" class="flow-hud hidden" aria-label="Flow Engine Inspector">
+        <div class="flow-hud-row">
+          <span class="hud-label">FLOW ENGINE</span>
+          <span id="flow-frame-type" class="frame-badge keyframe">KEYFRAME</span>
+        </div>
+        <div class="flow-hud-metrics">
+          <div><span class="m-key">FRAME</span><span id="flow-frame-num" class="m-val">000 / 479</span></div>
+          <div><span class="m-key">ERA</span><span id="flow-chapter-num" class="m-val">01 / 05</span></div>
+          <div><span class="m-key">RATE</span><span id="flow-cache-stat" class="m-val">60 FPS</span></div>
+        </div>
+        <input id="flow-scrubber" type="range" min="0" max="479" value="0" step="1" aria-label="Scrub Flow timeline" />
+      </aside>
+
+      <!-- Clean Interactive Micro-Lab for the Active Era -->
+      <section id="play-panel" class="play-panel" aria-live="polite"></section>
+    </div>
+
+    <!-- Scrollytelling Track -->
+    <div class="scroll-track">
+      <!-- Era 1: 1843–1936 -->
+      <article id="era-1" class="flow-chapter" data-chapter="0">
+        <div class="editorial-card">
+          <span class="era-year">1843 — 1936</span>
+          <h2>The first computers didn't think. They turned.</h2>
+          <p>
+            Charles Babbage’s <strong>Analytical Engine</strong> used precision brass gears to store numbers
+            and repeat instructions. A century later, <strong>Alan Turing</strong> proved that a simple
+            moving tape reading <code>0</code> and <code>1</code> could simulate any mathematical thought.
+          </p>
+          <p class="interaction-cue">
+            Scroll to mesh the brass gears and unfold Turing’s tape head. Use the controls to step the tape.
+          </p>
+        </div>
+      </article>
+
+      <!-- Era 2: 1951 -->
+      <article id="era-2" class="flow-chapter" data-chapter="1">
+        <div class="editorial-card">
+          <span class="era-year">1951 · Ferranti Mark 1</span>
+          <h2>Vacuum tubes learn to play a game.</h2>
+          <p>
+            Inside rooms filled with thousands of glowing glass vacuum tubes, <strong>Christopher Strachey</strong>
+            wrote one of the world’s first AI programs: a Checkers player on the Ferranti Mark 1.
+            Instead of memorizing moves, the computer searched future board states—branch by branch.
+          </p>
+          <p class="interaction-cue">
+            Scroll to open the mainframe chassis. Click <strong>Evaluate Move</strong> to trace a search tree through the tubes.
+          </p>
+        </div>
+      </article>
+
+      <!-- Era 3: 1958 -->
+      <article id="era-3" class="flow-chapter" data-chapter="2">
+        <div class="editorial-card">
+          <span class="era-year">1958 · Mark I Perceptron</span>
+          <h2>A machine wired like a brain.</h2>
+          <p>
+            <strong>Frank Rosenblatt</strong> built the first hardware neural network. A 20×20 grid of
+            photocells acted as an eye, wired to motorized <strong>potentiometer dials</strong>. When it
+            guessed wrong, tiny motors physically turned the dials to adjust its weights.
+          </p>
+          <p class="interaction-cue">
+            Scroll to explode the Perceptron’s three hardware layers. Toggle pixels on the retina or turn the weight dials.
+          </p>
+        </div>
+      </article>
+
+      <!-- Era 4: 1986–2012 -->
+      <article id="era-4" class="flow-chapter" data-chapter="3">
+        <div class="editorial-card">
+          <span class="era-year">1986 — 2012 · Backpropagation</span>
+          <h2>Errors flow backward. Intelligence scales up.</h2>
+          <p>
+            Single-layer machines couldn't solve complex patterns. With <strong>backpropagation</strong>,
+            engineers stacked silicon layers deep—sending predictions forward and error gradients backward
+            so millions of weights could refine themselves together.
+          </p>
+          <p class="interaction-cue">
+            Scroll to fan out the 3D tensor layers. Trigger a backward gradient pulse or add layers to the lattice.
+          </p>
+        </div>
+      </article>
+
+      <!-- Era 5: Today -->
+      <article id="era-5" class="flow-chapter flow-chapter-tall" data-chapter="4">
+        <div class="editorial-card">
+          <span class="era-year">Today · Transformers</span>
+          <h2>Attention connects every idea at once.</h2>
+          <p>
+            Modern AI models abandoned step-by-step reading. Using <strong>self-attention</strong>,
+            every word looks at every other word simultaneously in high-dimensional space—weighing
+            context, meaning, and intent in a single parallel pass.
+          </p>
+          <p class="interaction-cue">
+            Click any word in the control bar to inspect its 3D attention beams across the compute core.
+          </p>
+        </div>
+      </article>
+    </div>
+  </main>
+
+  <!-- About Modal -->
+  <dialog id="about-dialog" class="about-dialog">
+    <div class="dialog-head">
+      <h2>About This Explorable</h2>
+      <button id="close-about" class="close-btn" type="button" aria-label="Close">✕</button>
+    </div>
+    <p>
+      <strong>The Thinking Machine</strong> is built for
+      <a href="https://explorables.hackclub.com/submission-guidelines" target="_blank" rel="noopener noreferrer">Hack Club Explorables</a>
+      using a Flow-inspired scroll-scrubbed 3D canvas engine.
+    </p>
+    <p>
+      Every 3D machine—from Babbage’s brass gears to the 1958 Mark I Perceptron—is rendered
+      procedurally in vanilla JavaScript with zero AI-generated images or external dependencies.
+    </p>
+  </dialog>
+
+  <script type="module" src="js/main.js"></script>
+</body>
+</html>
