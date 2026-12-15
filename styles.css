@@ -530,6 +530,17 @@ code {
   min-height: 210dvh;
 }
 
+.flow-chapter-walk .editorial-card {
+  position: sticky;
+  top: 84px;
+}
+
+@media (max-width: 900px) {
+  .flow-chapter-walk .editorial-card {
+    top: 64px;
+  }
+}
+
 .node-walk-box {
   margin-top: 12px;
   padding: 12px 14px;
