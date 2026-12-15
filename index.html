@@ -15,7 +15,16 @@
   <header class="top-bar" role="banner">
     <a href="#hero" class="brand">The Thinking Machine</a>
 
-    <nav class="era-nav" aria-label="Historical Eras">
+    <div class="view-tabs" role="tablist" aria-label="Main Sections">
+      <button id="tab-history" class="view-tab active" role="tab" aria-selected="true" type="button">
+        History · 3D Flow
+      </button>
+      <button id="tab-ml" class="view-tab" role="tab" aria-selected="false" type="button">
+        How AI Works · Train &amp; Test
+      </button>
+    </div>
+
+    <nav id="era-nav" class="era-nav" aria-label="Historical Eras">
       <a href="#era-1" data-nav="0">1843 · Logic</a>
       <a href="#era-2" data-nav="1">1951 · Mainframe</a>
       <a href="#era-3" data-nav="2">1958 · Perceptron</a>
@@ -36,6 +45,7 @@
   </div>
 
   <!-- Hero Section: Stark Studio Black, Tight Typography -->
+  <div id="view-history">
   <section id="hero" class="hero">
     <div class="hero-inner">
       <p class="hero-kicker">An Interactive History of Intelligence</p>
@@ -162,6 +172,124 @@
       </article>
     </div>
   </main>
+  </div>
+
+  <!-- ===================================================================
+       TAB 2: HOW AI WORKS — Interactive ML Training & Testing Lab
+       Inspired by Stanford PAI (Probability for AI)
+       =================================================================== -->
+  <section id="view-ml" class="ml-lab-view hidden" aria-label="How AI Works: Train and Test a Model">
+    <div class="ml-lab-container">
+      <header class="ml-lab-header">
+        <p class="hero-kicker">Interactive Machine Learning Lab · Inspired by Stanford PAI</p>
+        <h1 class="ml-lab-title">How AI actually learns from data.</h1>
+        <p class="ml-lab-subtitle">
+          A model doesn't follow hand-written rules—it adjusts weights to separate examples,
+          measures error on held-out <strong>test data</strong>, and outputs calibrated probabilities.
+        </p>
+      </header>
+
+      <div class="ml-explainer-strip">
+        <div class="explainer-step">
+          <span class="step-num">01 · Split</span>
+          <strong>Train vs. Test</strong>
+          <p>Solid dots train the model. Outlined diamonds are held out to test if it truly generalizes.</p>
+        </div>
+        <div class="explainer-step">
+          <span class="step-num">02 · Train</span>
+          <strong>Gradient Descent</strong>
+          <p>Each epoch nudges weights to reduce prediction error (loss) across the training set.</p>
+        </div>
+        <div class="explainer-step">
+          <span class="step-num">03 · Test</span>
+          <strong>Probability Probe</strong>
+          <p>Hover or click the canvas to test any new input and inspect the model's exact confidence.</p>
+        </div>
+      </div>
+
+      <div class="ml-workspace">
+        <div class="ml-canvas-card">
+          <div class="ml-canvas-top">
+            <span id="ml-plot-title" class="ml-badge">Car Sensor Safety (Brake vs. Safe)</span>
+            <span id="ml-probe-readout" class="ml-probe">Hover canvas to test a prediction</span>
+          </div>
+          <canvas id="ml-canvas" aria-label="Interactive ML training and testing plot"></canvas>
+          <div class="ml-legend">
+            <span><i class="dot class-1"></i> Class 1 (Brake / Positive)</span>
+            <span><i class="dot class-0"></i> Class 0 (Safe / Negative)</span>
+            <span><i class="dot test-ring"></i> Outlined = Held-out Test Point</span>
+          </div>
+        </div>
+
+        <aside class="ml-controls-card">
+          <div class="ml-metrics-grid">
+            <div class="ml-metric">
+              <span class="m-key">EPOCH</span>
+              <span id="ml-epoch" class="ml-val">0</span>
+            </div>
+            <div class="ml-metric">
+              <span class="m-key">TRAIN ACC</span>
+              <span id="ml-train-acc" class="ml-val">—</span>
+            </div>
+            <div class="ml-metric">
+              <span class="m-key">TEST ACC</span>
+              <span id="ml-test-acc" class="ml-val">—</span>
+            </div>
+            <div class="ml-metric">
+              <span class="m-key">LOSS</span>
+              <span id="ml-loss" class="ml-val">—</span>
+            </div>
+          </div>
+
+          <canvas id="ml-loss-chart" class="ml-loss-chart" height="68" aria-label="Loss curve"></canvas>
+
+          <div class="lab-slider-group">
+            <div class="lab-slider-head"><span>Dataset</span></div>
+            <div class="lab-row">
+              <button type="button" class="lab-btn active" data-ml-ds="cars">Cars</button>
+              <button type="button" class="lab-btn" data-ml-ds="moons">Moons</button>
+              <button type="button" class="lab-btn" data-ml-ds="spiral">Spiral</button>
+            </div>
+          </div>
+
+          <div class="lab-slider-group">
+            <div class="lab-slider-head"><span>Model Architecture</span></div>
+            <div class="lab-row">
+              <button type="button" class="lab-btn" data-ml-arch="linear">1 Neuron</button>
+              <button type="button" class="lab-btn active" data-ml-arch="mlp">4×4 Net</button>
+              <button type="button" class="lab-btn" data-ml-arch="deep">6×6 Deep</button>
+            </div>
+          </div>
+
+          <div class="lab-slider-group">
+            <div class="lab-slider-head">
+              <label for="ml-split">Train / Test Split</label>
+              <output id="ml-split-out">75% Train</output>
+            </div>
+            <input id="ml-split" type="range" min="50" max="90" step="5" value="75" />
+          </div>
+
+          <div class="lab-slider-group">
+            <div class="lab-slider-head">
+              <label for="ml-lr">Learning Rate (η)</label>
+              <output id="ml-lr-out">0.12</output>
+            </div>
+            <input id="ml-lr" type="range" min="0.02" max="0.40" step="0.02" value="0.12" />
+          </div>
+
+          <div class="lab-row">
+            <button id="ml-paint-toggle" class="lab-btn" type="button">Add Point: Class 1</button>
+          </div>
+
+          <div class="lab-row">
+            <button id="ml-train-btn" class="lab-btn active" type="button">Pause Training</button>
+            <button id="ml-step-btn" class="lab-btn" type="button">Step</button>
+            <button id="ml-reset-btn" class="lab-btn" type="button">Reset</button>
+          </div>
+        </aside>
+      </div>
+    </div>
+  </section>
 
   <!-- About Modal -->
   <dialog id="about-dialog" class="about-dialog">

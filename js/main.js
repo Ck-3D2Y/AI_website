@@ -1,5 +1,6 @@
 import { FlowEngine, TOTAL_FRAMES, CHAPTER_COUNT } from './flow-engine.js';
 import { Scene3D } from './renderer-3d.js';
+import { MLLabController } from './ml-lab.js';
 
 // ============================================================================
 // Interactive Era State
@@ -73,6 +74,11 @@ const navLinks = Array.from(document.querySelectorAll('.era-nav a'));
 const aboutBtn = document.getElementById('about-btn');
 const aboutDialog = document.getElementById('about-dialog');
 const closeAbout = document.getElementById('close-about');
+const tabHistory = document.getElementById('tab-history');
+const tabMl = document.getElementById('tab-ml');
+const viewHistory = document.getElementById('view-history');
+const viewMl = document.getElementById('view-ml');
+const eraNav = document.getElementById('era-nav');
 
 // ============================================================================
 // 3D Era Renderers
@@ -529,3 +535,27 @@ aboutDialog.addEventListener('click', (e) => {
 
 syncScrollProgress();
 engine.start();
+
+// ============================================================================
+// Tab Switching: History (3D Flow) <-> How AI Works (Train & Test)
+// ============================================================================
+const mlLab = new MLLabController();
+
+function switchTab(target) {
+  const isMl = target === 'ml';
+  tabHistory.classList.toggle('active', !isMl);
+  tabHistory.setAttribute('aria-selected', String(!isMl));
+  tabMl.classList.toggle('active', isMl);
+  tabMl.setAttribute('aria-selected', String(isMl));
+
+  viewHistory.classList.toggle('hidden', isMl);
+  viewMl.classList.toggle('hidden', !isMl);
+  eraNav.classList.toggle('hidden', isMl);
+  flowHudToggle.classList.toggle('hidden', isMl);
+
+  mlLab.setActive(isMl);
+  window.scrollTo({ top: 0, behavior: 'auto' });
+}
+
+tabHistory.addEventListener('click', () => switchTab('history'));
+tabMl.addEventListener('click', () => switchTab('ml'));
