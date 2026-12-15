@@ -186,76 +186,27 @@ export class Scene3D {
   }
 
   /**
-   * Render a real photograph as an extruded 3D studio hardware slab
-   * with perspective-subdivided texture mapping and studio specular sheen.
+   * Draw a 3D quadratic Bezier cable/wire between two 3D points.
    */
-  pushTexturedSlab(cx, cy, cz, w, h, depth, img, frameRgb = [42, 44, 52]) {
-    // 3D extruded metallic chassis behind the photo
-    this.pushBox(cx, cy, cz - depth * 0.5, w + 0.08, h + 0.08, depth, frameRgb, 1, 0.04, 'rgba(255,255,255,0.18)');
-
-    if (!img || !img.complete || img.naturalWidth === 0) return;
-
-    const cols = 6;
-    const rows = 6;
-    const hw = w / 2;
-    const hh = h / 2;
-    const zFront = cz + 0.008;
-
-    for (let r = 0; r < rows; r++) {
-      for (let c = 0; c < cols; c++) {
-        const u0 = c / cols;
-        const u1 = (c + 1) / cols;
-        const v0 = r / rows;
-        const v1 = (r + 1) / rows;
-
-        const x0 = cx - hw + u0 * w;
-        const x1 = cx - hw + u1 * w;
-        const y0 = cy - hh + v0 * h;
-        const y1 = cy - hh + v1 * h;
-
-        const p00 = this.project(this.transform({ x: x0, y: y0, z: zFront }));
-        const p10 = this.project(this.transform({ x: x1, y: y0, z: zFront }));
-        const p11 = this.project(this.transform({ x: x1, y: y1, z: zFront }));
-        const p01 = this.project(this.transform({ x: x0, y: y1, z: zFront }));
-        const avgZ = (p00.z + p10.z + p11.z + p01.z) * 0.25;
-
-        const sx0 = u0 * img.naturalWidth;
-        const sx1 = u1 * img.naturalWidth;
-        const sy0 = v0 * img.naturalHeight;
-        const sy1 = v1 * img.naturalHeight;
-
-        this.faces.push({
-          isTexTri: true,
-          z: avgZ,
-          img,
-          tri: [p00, p10, p11],
-          uv: [
-            { x: sx0, y: sy0 },
-            { x: sx1, y: sy0 },
-            { x: sx1, y: sy1 },
-          ],
-        });
-        this.faces.push({
-          isTexTri: true,
-          z: avgZ,
-          img,
-          tri: [p00, p11, p01],
-          uv: [
-            { x: sx0, y: sy0 },
-            { x: sx1, y: sy1 },
-            { x: sx0, y: sy1 },
-          ],
-        });
-      }
+  pushCable(p0, ctrl, p1, color, width = 1.6, steps = 10) {
+    let prev = p0;
+    for (let i = 1; i <= steps; i++) {
+      const t = i / steps;
+      const inv = 1 - t;
+      const pt = {
+        x: inv * inv * p0.x + 2 * inv * t * ctrl.x + t * t * p1.x,
+        y: inv * inv * p0.y + 2 * inv * t * ctrl.y + t * t * p1.y,
+        z: inv * inv * p0.z + 2 * inv * t * ctrl.z + t * t * p1.z,
+      };
+      this.pushLine(prev, pt, color, width);
+      prev = pt;
     }
   }
 
   render(ctx) {
     this.faces.sort((a, b) => b.z - a.z);
     for (const item of this.faces) {
-      if (item.isTexTri) {
-        drawTexturedTriangle(ctx, item.img, item.tri, item.uv);
-      } else if (item.isLine) {
+      if (item.isLine) {
         ctx.strokeStyle = item.color;
         ctx.lineWidth = item.width;
         ctx.beginPath();

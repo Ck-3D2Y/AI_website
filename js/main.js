@@ -2,19 +2,6 @@ import { FlowEngine, TOTAL_FRAMES, CHAPTER_COUNT } from './flow-engine.js';
 import { Scene3D } from './renderer-3d.js';
 import { MLLabController } from './ml-lab.js';
 
-// Preload public-domain historical computer photographs for 3D rendering
-const eraPhotos = [
-  'assets/era1-babbage.jpg',
-  'assets/era2-eniac.jpg',
-  'assets/era3-perceptron.jpg',
-  'assets/era4-gpu.jpg',
-  'assets/era5-wafer.jpg',
-].map((src) => {
-  const img = new Image();
-  img.src = src;
-  return img;
-});
-
 // ============================================================================
 // Interactive Era State
 // ============================================================================
@@ -97,78 +84,162 @@ const eraNav = document.getElementById('era-nav');
 // 3D Era Renderers
 // ============================================================================
 function renderEra1(scene, progress, time) {
-  const explode = Math.sin(progress * Math.PI) * 0.55;
-  const spin = progress * Math.PI * 2 + time * 0.25;
+  const explode = Math.sin(progress * Math.PI) * 0.42;
+  const spin = progress * Math.PI * 2 + time * 0.3;
 
-  // Actual 1843 Difference Engine photo rendered as an extruded 3D hardware slab
-  scene.pushTexturedSlab(0, -0.1, -0.45 - explode * 0.35, 2.3, 2.0, 0.16, eraPhotos[0], [82, 68, 44]);
-
-  // Floating 3D brass gear & Turing Tape overlay in front
+  const iron = [38, 40, 46];
+  const steel = [165, 170, 182];
   const brass = [212, 180, 117];
-  scene.pushGear(-1.15, -0.55, 0.35 + explode * 0.3, 0.38, 0.12, 10, spin, brass);
+  const darkBrass = [168, 138, 82];
 
-  const tapeZ = 0.52 + explode * 0.55;
-  scene.pushBox(0, 0.58, tapeZ, 2.35, 0.28, 0.07, [26, 28, 34], 0.94, 0, 'rgba(255,255,255,0.2)');
+  // Cast-iron Analytical Engine baseplate & top crown frame
+  scene.pushBox(0, 0.72 + explode * 0.2, -0.35, 2.1, 0.14, 1.15, iron, 1, 0, 'rgba(255,255,255,0.14)');
+  scene.pushBox(0, -0.88 - explode * 0.25, -0.35, 2.0, 0.1, 1.05, iron, 1, 0, 'rgba(255,255,255,0.14)');
+
+  // 4 steel support pillars
+  [
+    [-0.88, -0.75],
+    [0.88, -0.75],
+    [-0.88, 0.05],
+    [0.88, 0.05],
+  ].forEach(([px, pz]) => {
+    scene.pushCylinder(px, -0.08, pz, 0.045, 1.55, 8, steel, 'y');
+  });
+
+  // 3 vertical columns of stacked brass figure-wheels
+  [-0.52, 0, 0.52].forEach((cx, colIdx) => {
+    scene.pushCylinder(cx, -0.08, -0.35, 0.05, 1.55, 10, steel, 'y');
+    for (let tier = 0; tier < 4; tier++) {
+      const ty = -0.58 + tier * 0.36;
+      const dir = (colIdx + tier) % 2 === 0 ? 1 : -1;
+      scene.pushCylinder(
+        cx,
+        ty,
+        -0.35,
+        0.22,
+        0.14,
+        14,
+        tier % 2 === 0 ? brass : darkBrass,
+        'y',
+        spin * dir + tier * 0.4,
+        0.05
+      );
+    }
+  });
+
+  // Side hand crank & meshing gear
+  scene.pushGear(1.08, -0.1, -0.35, 0.32, 0.1, 10, spin, brass);
+
+  // Turing Tape carriage in front
+  const tapeZ = 0.65 + explode * 0.45;
+  scene.pushBox(0, 0.45, tapeZ, 2.35, 0.26, 0.08, [26, 28, 34], 0.96, 0, 'rgba(255,255,255,0.2)');
   state.era1.tape.forEach((bit, idx) => {
     const x = (idx - 3) * 0.31;
     const isHead = idx === state.era1.headIndex;
-    const rgb = bit === 1 ? [212, 180, 117] : [70, 75, 88];
-    scene.pushBox(x, 0.58, tapeZ + 0.05, 0.22, 0.2, 0.05, rgb, 1, isHead ? 0.3 : 0);
+    const rgb = bit === 1 ? brass : [70, 75, 88];
+    scene.pushBox(x, 0.45, tapeZ + 0.05, 0.22, 0.18, 0.05, rgb, 1, isHead ? 0.32 : 0);
   });
 
   const headX = (state.era1.headIndex - 3) * 0.31;
-  scene.pushBox(headX, 0.24, tapeZ + 0.07, 0.22, 0.28, 0.16, [215, 220, 230], 1, 0.05);
-  scene.pushGlowDot({ x: headX, y: 0.35, z: tapeZ + 0.18 }, 5, '#2997ff');
+  scene.pushBox(headX, 0.14, tapeZ + 0.07, 0.22, 0.26, 0.16, steel, 1, 0.05);
+  scene.pushGlowDot({ x: headX, y: 0.24, z: tapeZ + 0.18 }, 5, '#2997ff');
 }
 
 function renderEra2(scene, progress, time) {
-  const open = progress * 0.75;
+  const open = progress * 0.65;
+  const cabinet = [44, 48, 56];
+  const steel = [150, 156, 168];
+  const panel = [24, 26, 32];
 
-  // Actual ENIAC / Early Mainframe photo rendered in 3D
-  scene.pushTexturedSlab(0, 0.15, -0.35 - open * 0.35, 2.55, 1.85, 0.18, eraPhotos[1], [54, 58, 68]);
+  // Left & Right Mainframe Bays (ENIAC / Ferranti Mark 1 style)
+  scene.pushBox(-1.18 - open * 0.35, 0.15, -0.15, 0.72, 1.75, 0.72, cabinet, 1, 0, 'rgba(255,255,255,0.14)');
+  scene.pushBox(1.18 + open * 0.35, 0.15, -0.15, 0.72, 1.75, 0.72, cabinet, 1, 0, 'rgba(255,255,255,0.14)');
 
-  // Rising 3D Checkers Minimax Search Tree floating in front
-  const treeZ = 0.45 + open * 0.45;
-  const root = { x: 0, y: -0.92 - open * 0.1, z: treeZ };
+  // Center Vacuum-Tube Rack
+  scene.pushBox(0, 0.15, -0.45 - open * 0.25, 1.5, 1.75, 0.65, panel, 1, 0, 'rgba(255,255,255,0.16)');
+
+  // Dial gauges & switch banks on side bays
+  [-1.18 - open * 0.35, 1.18 + open * 0.35].forEach((bx) => {
+    scene.pushCylinder(bx, -0.35, 0.24, 0.14, 0.06, 12, steel, 'z');
+    scene.pushBox(bx, 0.25, 0.23, 0.48, 0.6, 0.04, [28, 30, 38], 1, 0.04);
+  });
+
+  // 8 Glass Vacuum Tubes on ceramic sockets
+  for (let row = 0; row < 2; row++) {
+    for (let col = 0; col < 4; col++) {
+      const tx = -0.48 + col * 0.32;
+      const ty = -0.2 + row * 0.6;
+      const tz = -0.05 + open * 0.15;
+      const active = (row * 4 + col) % 3 === state.era2.activeBranch;
+      // Socket base
+      scene.pushCylinder(tx, ty + 0.18, tz, 0.09, 0.08, 10, [110, 114, 124], 'y');
+      // Glass tube
+      scene.pushCylinder(tx, ty, tz, 0.08, 0.28, 10, [195, 205, 220], 'y', 0, active ? 0.4 : 0.06);
+      if (active) {
+        scene.pushGlowDot({ x: tx, y: ty, z: tz }, 5.5, '#f59e0b');
+      }
+    }
+  }
+
+  // Rising 3D Checkers Minimax Search Tree above the mainframe
+  const root = { x: 0, y: -1.15, z: 0.15 };
   scene.pushGlowDot(root, 6, '#f5f5f7');
   for (let b = 0; b < 3; b++) {
-    const child = { x: (b - 1) * 0.75, y: -0.42 - open * 0.05, z: treeZ + 0.1 };
+    const child = { x: (b - 1) * 0.72, y: -0.78, z: 0.25 };
     const isChosen = b === state.era2.activeBranch;
-    scene.pushLine(root, child, isChosen ? '#2997ff' : 'rgba(255,255,255,0.28)', isChosen ? 2.6 : 1.2);
+    scene.pushLine(root, child, isChosen ? '#2997ff' : 'rgba(255,255,255,0.24)', isChosen ? 2.6 : 1.2);
     scene.pushGlowDot(child, isChosen ? 6.5 : 4, isChosen ? '#2997ff' : '#86868b');
   }
 }
 
 function renderEra3(scene, progress) {
-  const explode = 0.2 + progress * 0.95;
+  const explode = 0.15 + progress * 0.85;
+  const cabinet = [52, 56, 64];
+  const steel = [165, 170, 182];
+  const brass = [212, 180, 117];
 
-  // Actual 1958 Mark I Perceptron hardware photo in 3D
-  scene.pushTexturedSlab(0, 0.05, -0.55 - explode * 0.4, 2.65, 1.35, 0.16, eraPhotos[2], [68, 62, 52]);
+  // Left Unit: 1958 Photocell Camera Eye on a pedestal
+  const camX = -0.88 - explode * 0.25;
+  scene.pushCylinder(camX, 0.65, 0.25, 0.08, 0.75, 10, steel, 'y'); // pedestal post
+  scene.pushBox(camX, 0.98, 0.25, 0.65, 0.08, 0.65, cabinet, 1); // base
+  scene.pushBox(camX, 0.05, 0.25, 0.88, 0.88, 0.55, cabinet, 1, 0, 'rgba(255,255,255,0.16)');
 
-  // Floating 3D 4x4 Photocell Retina in front
-  const retinaZ = 0.45 + explode * 0.45;
-  scene.pushBox(-0.55, 0.1, retinaZ - 0.06, 1.15, 1.15, 0.05, [28, 30, 38], 0.92, 0, 'rgba(255,255,255,0.18)');
+  // 4x4 Photocell Retina Grid on front of camera
   let activeSum = 0;
   for (let r = 0; r < 4; r++) {
     for (let c = 0; c < 4; c++) {
       const idx = r * 4 + c;
       const on = state.era3.retina[idx] === 1;
       if (on) activeSum += r < 2 ? state.era3.weights[0] : state.era3.weights[1];
-      const px = -0.92 + c * 0.24;
-      const py = -0.26 + r * 0.24;
-      scene.pushBox(px, py, retinaZ, 0.18, 0.18, 0.05, on ? [41, 151, 255] : [65, 70, 82], 1, on ? 0.35 : 0);
+      const px = camX - 0.27 + c * 0.18;
+      const py = -0.22 + r * 0.18;
+      scene.pushBox(px, py, 0.55, 0.13, 0.13, 0.04, on ? [41, 151, 255] : [30, 34, 42], 1, on ? 0.38 : 0);
     }
   }
 
-  // Motorized Potentiometer Dials floating on the right
+  // Right Unit: Tall Mark I Perceptron Potentiometer Rack
+  const rackX = 0.88 + explode * 0.25;
+  scene.pushBox(rackX, 0.12, -0.2, 1.05, 1.85, 0.78, cabinet, 1, 0, 'rgba(255,255,255,0.16)');
+  scene.pushBox(rackX, -0.35, 0.21, 0.82, 0.55, 0.04, [26, 28, 34], 1); // meter bay
+
+  // 3 Motorized Brass Potentiometer Drums
   state.era3.weights.forEach((w, i) => {
-    const dy = -0.35 + i * 0.38;
-    scene.pushCylinder(0.85, dy, retinaZ + 0.05, 0.14, 0.12, 12, [212, 180, 117], 'z', w * 2.2);
-    scene.pushLine({ x: 0.02, y: 0.1, z: retinaZ }, { x: 0.72, y: dy, z: retinaZ + 0.04 }, 'rgba(212, 180, 117, 0.5)', 1.2);
+    const dy = 0.12 + i * 0.34;
+    scene.pushCylinder(rackX, dy, 0.24, 0.14, 0.14, 14, brass, 'z', w * 2.2, 0.08);
+    // Curved patch-cord cables from camera to potentiometer rack
+    scene.pushCable(
+      { x: camX + 0.44, y: -0.1 + i * 0.15, z: 0.25 },
+      { x: 0, y: 0.65 + i * 0.12, z: 0.35 },
+      { x: rackX - 0.52, y: dy, z: 0.1 },
+      'rgba(212, 180, 117, 0.65)',
+      1.6
+    );
   });
 
+  // Classifier Lamp Dome on top of rack
   const fires = activeSum + state.era3.weights[2] > 0.5;
-  scene.pushGlowDot({ x: 0.85, y: -0.78, z: retinaZ + 0.1 }, fires ? 8 : 5, fires ? '#34d399' : '#52525b');
+  scene.pushCylinder(rackX, -0.88, -0.2, 0.14, 0.14, 12, steel, 'y');
+  scene.pushGlowDot({ x: rackX, y: -0.98, z: -0.2 }, fires ? 9 : 5, fires ? '#34d399' : '#52525b');
 }
 
 const NODE_WALKTHROUGH = [
@@ -204,12 +275,6 @@ function renderEra4(scene, progress, time) {
   if (walkTag && walkTag.textContent !== info.tag) {
     walkTag.textContent = info.tag;
     walkDesc.textContent = info.desc;
-  }
-
-  // GPU Die slab positioned behind the output layer as the compute foundation
-  const gpuZ = -(count - 1) * layerSpacing + flyDepth - 1.2;
-  if (gpuZ < 2.2) {
-    scene.pushTexturedSlab(0, 0.25, gpuZ, 2.6, 1.55, 0.14, eraPhotos[3], [44, 52, 64]);
   }
 
   if (state.era4.gradientWave >= 0) {
@@ -291,13 +356,19 @@ function renderEra5(scene, progress, time) {
   const sel = state.era5.selectedToken;
   const weights = state.era5.attentionMatrix[sel];
 
-  // Actual Silicon Wafer photo rendered as a 3D compute base
-  scene.pushTexturedSlab(0, 0.35, -0.35 - progress * 0.25, 2.25, 2.25, 0.14, eraPhotos[4], [52, 56, 66]);
+  // Custom 3D AI Accelerator Blade / Heatsink Module
+  scene.pushBox(0, 0.58, 0, 2.45, 0.16, 1.45, [32, 34, 42], 1, 0, 'rgba(255,255,255,0.16)');
+  // Anodized aluminum heatsink fins
+  for (let f = -4; f <= 4; f++) {
+    scene.pushBox(f * 0.24, 0.42, -0.32, 0.06, 0.2, 0.65, [120, 126, 138], 1, 0.04);
+  }
+  // Central Silicon Compute Die
+  scene.pushBox(0, 0.47, 0.28, 0.85, 0.06, 0.65, [41, 151, 255], 1, 0.22, 'rgba(255,255,255,0.3)');
 
   const positions = tokens.map((_, i) => ({
     x: (i - 1.5) * 0.66,
     y: -0.35 + Math.sin(time * 1.4 + i) * 0.05,
-    z: 0.45 + (i % 2 === 0 ? -0.18 : 0.18) * (0.5 + progress * 0.6),
+    z: 0.2 + (i % 2 === 0 ? -0.18 : 0.18) * (0.5 + progress * 0.6),
   }));
 
   positions.forEach((pos, i) => {
@@ -323,8 +394,7 @@ function renderEra5(scene, progress, time) {
         y: Math.min(p0.y, pos.y) - 0.5 - w * 0.55,
         z: (p0.z + pos.z) * 0.5,
       };
-      scene.pushLine(p0, mid, `rgba(212, 180, 117, ${0.35 + w * 1.2})`, 1 + w * 4);
-      scene.pushLine(mid, pos, `rgba(212, 180, 117, ${0.35 + w * 1.2})`, 1 + w * 4);
+      scene.pushCable(p0, mid, pos, `rgba(212, 180, 117, ${0.4 + w * 1.2})`, 1 + w * 4);
     }
   });
 }
