@@ -37,10 +37,35 @@ const state = {
     weights: [0.65, -0.35, 0.5],
   },
 
-  // Era 4: Backpropagation Lattice
+  // Era 4: Interactive 3D Dive-In Neural Network
   era4: {
-    layers: 4,
-    gradientWave: -1, // >= 0 animates backward pulse
+    inputs: [0.8, -0.4],
+    sizes: [2, 3, 3, 1],
+    weights: [
+      // Layer 0 -> 1 (3 nodes, 2 inputs each)
+      [
+        [0.8, -0.5],
+        [-0.6, 0.9],
+        [0.4, 0.7],
+      ],
+      // Layer 1 -> 2 (3 nodes, 3 inputs each)
+      [
+        [0.7, -0.4, 0.5],
+        [-0.5, 0.8, 0.3],
+        [0.6, 0.4, -0.7],
+      ],
+      // Layer 2 -> 3 (1 output node, 3 inputs)
+      [[0.9, -0.6, 0.7]],
+    ],
+    biases: [
+      [0.1, -0.1, 0.05],
+      [0.05, 0.1, -0.05],
+      [0.1],
+    ],
+    selected: { l: 1, i: 0 },
+    manualSelect: false,
+    gradientWave: -1,
+    screenNodes: [],
   },
 
   // Era 5: Transformer Attention
@@ -261,17 +286,48 @@ const NODE_WALKTHROUGH = [
   },
 ];
 
+function computeEra4Network() {
+  const { inputs, sizes, weights, biases } = state.era4;
+  const acts = [[...inputs]];
+  const zVals = [[...inputs]];
+
+  let cur = [...inputs];
+  for (let l = 0; l < weights.length; l++) {
+    const isOut = l === weights.length - 1;
+    const nextA = [];
+    const nextZ = [];
+    for (let j = 0; j < sizes[l + 1]; j++) {
+      let z = biases[l][j];
+      for (let i = 0; i < cur.length; i++) {
+        z += weights[l][j][i] * cur[i];
+      }
+      nextZ.push(z);
+      nextA.push(isOut ? 1 / (1 + Math.exp(-z)) : Math.tanh(z));
+    }
+    zVals.push(nextZ);
+    acts.push(nextA);
+    cur = nextA;
+  }
+  return { acts, zVals };
+}
+
 function renderEra4(scene, progress, time) {
-  const count = state.era4.layers; // default 4
+  const sizes = state.era4.sizes; // [2, 3, 3, 1]
+  const count = sizes.length;
   const layerSpacing = 2.05;
-  // Camera flies forward into the network as you scroll (from in front of Layer 0 to Layer 3)
   const flyDepth = progress * (count - 1) * layerSpacing;
-  const activeLayer = Math.min(count - 1, Math.floor(progress * count));
+  const scrollLayer = Math.min(count - 1, Math.floor(progress * count));
+
+  if (!state.era4.manualSelect) {
+    state.era4.selected = { l: scrollLayer, i: 0 };
+  }
+  const sel = state.era4.selected;
+  const { acts, zVals } = computeEra4Network();
 
   // Update live node-by-node explanation box
   const walkTag = document.getElementById('node-walk-tag');
   const walkDesc = document.getElementById('node-walk-desc');
-  const info = NODE_WALKTHROUGH[Math.min(NODE_WALKTHROUGH.length - 1, activeLayer)];
+  const info = NODE_WALKTHROUGH[Math.min(NODE_WALKTHROUGH.length - 1, sel.l)];
   if (walkTag && walkTag.textContent !== info.tag) {
     walkTag.textContent = info.tag;
     walkDesc.textContent = info.desc;
@@ -283,70 +339,107 @@ function renderEra4(scene, progress, time) {
   }
 
   const nodeCoords = [];
+  state.era4.screenNodes = [];
+
   for (let l = 0; l < count; l++) {
-    // Layer 0 starts near camera (z = 1.2) and moves toward/past camera as flyDepth increases
     const z = 1.2 - l * layerSpacing + flyDepth;
-    const isActiveLayer = l === activeLayer;
+    const isSelLayer = l === sel.l;
     const isWave = state.era4.gradientWave >= 0 && Math.abs(state.era4.gradientWave - l) < 0.7;
 
-    // Only draw layers in front of or near the camera
     if (z < 3.8) {
       scene.pushBox(
         0,
         0,
         z,
-        1.75,
+        1.85,
         1.45,
         0.025,
-        isWave ? [212, 180, 117] : isActiveLayer ? [41, 151, 255] : [45, 52, 68],
-        isActiveLayer ? 0.26 : 0.16,
-        isWave || isActiveLayer ? 0.22 : 0.04,
-        isActiveLayer ? 'rgba(41,151,255,0.55)' : 'rgba(255,255,255,0.14)'
+        isWave ? [212, 180, 117] : isSelLayer ? [41, 151, 255] : [45, 52, 68],
+        isSelLayer ? 0.2 : 0.12,
+        isWave || isSelLayer ? 0.18 : 0.04,
+        isSelLayer ? 'rgba(41,151,255,0.45)' : 'rgba(255,255,255,0.12)'
       );
     }
 
     const layerNodes = [];
-    for (let r = -1; r <= 1; r += 2) {
-      for (let c = -1; c <= 1; c += 2) {
-        const pt = { x: c * 0.52, y: r * 0.42, z };
-        layerNodes.push(pt);
-        const isFocusNode = isActiveLayer && r === -1 && c === -1;
-        scene.pushGlowDot(
-          pt,
-          isWave ? 8 : isFocusNode ? 9 : isActiveLayer ? 6 : 4,
-          isWave ? '#d4b475' : isFocusNode ? '#f59e0b' : isActiveLayer ? '#2997ff' : '#86868b'
-        );
+    const nCount = sizes[l];
+    for (let i = 0; i < nCount; i++) {
+      const y = (i - (nCount - 1) / 2) * 0.62;
+      const x = ((i % 2) - 0.5) * 0.25;
+      const pt = { x, y, z };
+      layerNodes.push(pt);
+
+      const val = acts[l][i];
+      const isSelected = sel.l === l && sel.i === i;
+      const dotColor = isWave
+        ? '#d4b475'
+        : isSelected
+        ? '#f59e0b'
+        : val >= 0
+        ? '#2997ff'
+        : '#d4b475';
+
+      scene.pushGlowDot(pt, isSelected ? 10.5 : isWave ? 8 : 5.5, dotColor);
+
+      // Save projected screen coords for click-to-dive hit-testing
+      const tv = scene.transform(pt);
+      if (tv.z >= 0.28) {
+        const pv = scene.project(tv);
+        state.era4.screenNodes.push({ l, i, sx: pv.sx, sy: pv.sy });
       }
     }
     nodeCoords.push(layerNodes);
   }
 
-  // Draw synaptic connections + animated forward signal pulses
+  // Draw synaptic connections weighted by actual weights[l][j][i]
   for (let l = 0; l < count - 1; l++) {
-    const highlightConn = l === activeLayer || l + 1 === activeLayer;
     for (let i = 0; i < nodeCoords[l].length; i++) {
       for (let j = 0; j < nodeCoords[l + 1].length; j++) {
         const a = nodeCoords[l][i];
         const b = nodeCoords[l + 1][j];
-        scene.pushLine(
-          a,
-          b,
-          highlightConn ? 'rgba(41, 151, 255, 0.38)' : 'rgba(255, 255, 255, 0.12)',
-          highlightConn ? 1.6 : 0.9
-        );
-        if (highlightConn && (i + j) % 2 === 0) {
-          const t = (time * 0.9 + (i + j) * 0.21) % 1;
+        const w = state.era4.weights[l][j][i];
+        const isIncomingToSel = sel.l === l + 1 && sel.i === j;
+        const isOutgoingFromSel = sel.l === l && sel.i === i;
+        const activeConn = isIncomingToSel || isOutgoingFromSel;
+
+        const color = activeConn
+          ? w >= 0
+            ? 'rgba(41, 151, 255, 0.85)'
+            : 'rgba(212, 180, 117, 0.85)'
+          : 'rgba(255, 255, 255, 0.14)';
+
+        scene.pushLine(a, b, color, activeConn ? Math.max(1.4, Math.abs(w) * 3.2) : 0.9);
+
+        if (activeConn) {
+          const t = (time * 0.95 + (i + j) * 0.23) % 1;
           scene.pushGlowDot(
             {
               x: a.x + (b.x - a.x) * t,
               y: a.y + (b.y - a.y) * t,
               z: a.z + (b.z - a.z) * t,
             },
-            3.5,
-            '#f5f5f7'
+            3.6,
+            '#ffffff'
           );
         }
       }
+    }
+  }
+
+  // Keep live node readout updated if Era 4 panel is visible
+  const eqEl = document.getElementById('n4-eq');
+  const outEl = document.getElementById('n4-out');
+  if (eqEl && outEl) {
+    const aVal = acts[sel.l][sel.i];
+    const zVal = zVals[sel.l][sel.i];
+    if (sel.l === 0) {
+      eqEl.textContent = `Raw Input x${sel.i + 1} = ${aVal.toFixed(2)}`;
+      outEl.textContent = `Out: ${aVal.toFixed(2)}`;
+    } else {
+      const fnName = sel.l === count - 1 ? 'sigmoid' : 'tanh';
+      eqEl.textContent = `z = ${zVal.toFixed(2)} → ${fnName}(z) = ${aVal.toFixed(2)}`;
+      outEl.textContent =
+        sel.l === count - 1 ? `P(y=1): ${(aVal * 100).toFixed(0)}%` : `a = ${aVal.toFixed(2)}`;
     }
   }
 }
@@ -491,24 +584,85 @@ function renderPlayPanel(eraIndex) {
       renderPlayPanel(2);
     });
   } else if (eraIndex === 3) {
+    const sel = state.era4.selected;
+    const isInput = sel.l === 0;
+    const layerNames = ['Input', 'Hidden 1', 'Hidden 2', 'Output'];
+
+    let slidersHtml = '';
+    if (isInput) {
+      const val = state.era4.inputs[sel.i];
+      slidersHtml = `
+        <div class="lab-slider-group">
+          <div class="lab-slider-head"><label for="n4-in">Input Value x${sel.i + 1}</label><output id="n4-in-out">${val.toFixed(2)}</output></div>
+          <input id="n4-in" type="range" min="-1" max="1" step="0.05" value="${val}" />
+        </div>
+      `;
+    } else {
+      const w0 = state.era4.weights[sel.l - 1][sel.i][0];
+      const bVal = state.era4.biases[sel.l - 1][sel.i];
+      slidersHtml = `
+        <div class="lab-slider-group">
+          <div class="lab-slider-head"><label for="n4-w0">Incoming Weight w₁</label><output id="n4-w0-out">${w0.toFixed(2)}</output></div>
+          <input id="n4-w0" type="range" min="-1.5" max="1.5" step="0.05" value="${w0}" />
+        </div>
+        <div class="lab-slider-group">
+          <div class="lab-slider-head"><label for="n4-bias">Node Bias b</label><output id="n4-bias-out">${bVal.toFixed(2)}</output></div>
+          <input id="n4-bias" type="range" min="-1" max="1" step="0.05" value="${bVal}" />
+        </div>
+      `;
+    }
+
     playPanel.innerHTML = `
       <div class="lab-head">
-        <h3 class="lab-title">1986 · Backprop Lattice</h3>
-        <span class="lab-readout">${state.era4.layers} Layers</span>
+        <h3 class="lab-title">${layerNames[sel.l]} · Node ${sel.i + 1}</h3>
+        <span id="n4-out" class="lab-readout">—</span>
       </div>
+      ${slidersHtml}
+      <p id="n4-eq" class="lab-note" style="font-family:var(--font-mono);margin-bottom:8px;">—</p>
       <div class="lab-row">
-        <button id="bp-send" class="lab-btn active" type="button">Send Error Gradient</button>
-        <button id="bp-add" class="lab-btn" type="button">Depth: ${state.era4.layers}</button>
+        <button id="bp-prev" class="lab-btn" type="button">‹ Prev Node</button>
+        <button id="bp-send" class="lab-btn active" type="button">Gradient</button>
+        <button id="bp-next" class="lab-btn" type="button">Next Node ›</button>
       </div>
     `;
+
+    if (isInput) {
+      document.getElementById('n4-in').addEventListener('input', (e) => {
+        state.era4.inputs[sel.i] = parseFloat(e.target.value);
+        document.getElementById('n4-in-out').textContent = state.era4.inputs[sel.i].toFixed(2);
+      });
+    } else {
+      document.getElementById('n4-w0').addEventListener('input', (e) => {
+        const v = parseFloat(e.target.value);
+        state.era4.weights[sel.l - 1][sel.i][0] = v;
+        document.getElementById('n4-w0-out').textContent = v.toFixed(2);
+      });
+      document.getElementById('n4-bias').addEventListener('input', (e) => {
+        const v = parseFloat(e.target.value);
+        state.era4.biases[sel.l - 1][sel.i] = v;
+        document.getElementById('n4-bias-out').textContent = v.toFixed(2);
+      });
+    }
+
     document.getElementById('bp-send').addEventListener('click', () => {
-      state.era4.gradientWave = state.era4.layers - 1;
+      state.era4.gradientWave = state.era4.sizes.length - 1;
     });
-    document.getElementById('bp-add').addEventListener('click', () => {
-      state.era4.layers = state.era4.layers >= 6 ? 3 : state.era4.layers + 1;
+
+    const stepNode = (delta) => {
+      state.era4.manualSelect = true;
+      const flat = [];
+      state.era4.sizes.forEach((cnt, l) => {
+        for (let i = 0; i < cnt; i++) flat.push({ l, i });
+      });
+      const curIdx = flat.findIndex((n) => n.l === sel.l && n.i === sel.i);
+      const next = flat[(curIdx + delta + flat.length) % flat.length];
+      state.era4.selected = next;
       state.activeEra = -1;
       renderPlayPanel(3);
-    });
+    };
+
+    document.getElementById('bp-prev').addEventListener('click', () => stepNode(-1));
+    document.getElementById('bp-next').addEventListener('click', () => stepNode(1));
   } else {
     playPanel.innerHTML = `
       <div class="lab-head">
@@ -540,6 +694,28 @@ function renderPlayPanel(eraIndex) {
 canvas.addEventListener('pointerdown', (e) => {
   state.dragging = true;
   state.lastPointer = { x: e.clientX, y: e.clientY };
+
+  // Click-to-dive into any 3D node in Era 4
+  if (state.activeEra === 3 && state.era4.screenNodes.length) {
+    const r = canvas.getBoundingClientRect();
+    const px = e.clientX - r.left;
+    const py = e.clientY - r.top;
+    let best = null;
+    let bestDist = 28;
+    for (const node of state.era4.screenNodes) {
+      const d = Math.hypot(px - node.sx, py - node.sy);
+      if (d < bestDist) {
+        bestDist = d;
+        best = node;
+      }
+    }
+    if (best) {
+      state.era4.manualSelect = true;
+      state.era4.selected = { l: best.l, i: best.i };
+      state.activeEra = -1;
+      renderPlayPanel(3);
+    }
+  }
 });
 
 window.addEventListener('pointermove', (e) => {
