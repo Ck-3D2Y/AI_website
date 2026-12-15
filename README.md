@@ -12,8 +12,4 @@ An interactive 3D scrollytelling explorable tracing how artificial intelligence 
   5. **Today · Transformers**: 3D self-attention core with interactive token-to-token attention beams.
 - **Hack Club Explorables Ready**: Play-first interactions, zero AI-generated images, and zero build dependencies.
 
-## Local Preview
-```bash
-python3 -m http.server 8765
-```
-Open `http://localhost:8765`.
+
