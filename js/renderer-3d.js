@@ -185,10 +185,77 @@ export class Scene3D {
     this.pushCylinder(cx, cy, cz, radius * 0.22, thickness * 1.45, 10, [180, 185, 195], 'z', angle);
   }
 
+  /**
+   * Render a real photograph as an extruded 3D studio hardware slab
+   * with perspective-subdivided texture mapping and studio specular sheen.
+   */
+  pushTexturedSlab(cx, cy, cz, w, h, depth, img, frameRgb = [42, 44, 52]) {
+    // 3D extruded metallic chassis behind the photo
+    this.pushBox(cx, cy, cz - depth * 0.5, w + 0.08, h + 0.08, depth, frameRgb, 1, 0.04, 'rgba(255,255,255,0.18)');
+
+    if (!img || !img.complete || img.naturalWidth === 0) return;
+
+    const cols = 6;
+    const rows = 6;
+    const hw = w / 2;
+    const hh = h / 2;
+    const zFront = cz + 0.008;
+
+    for (let r = 0; r < rows; r++) {
+      for (let c = 0; c < cols; c++) {
+        const u0 = c / cols;
+        const u1 = (c + 1) / cols;
+        const v0 = r / rows;
+        const v1 = (r + 1) / rows;
+
+        const x0 = cx - hw + u0 * w;
+        const x1 = cx - hw + u1 * w;
+        const y0 = cy - hh + v0 * h;
+        const y1 = cy - hh + v1 * h;
+
+        const p00 = this.project(this.transform({ x: x0, y: y0, z: zFront }));
+        const p10 = this.project(this.transform({ x: x1, y: y0, z: zFront }));
+        const p11 = this.project(this.transform({ x: x1, y: y1, z: zFront }));
+        const p01 = this.project(this.transform({ x: x0, y: y1, z: zFront }));
+        const avgZ = (p00.z + p10.z + p11.z + p01.z) * 0.25;
+
+        const sx0 = u0 * img.naturalWidth;
+        const sx1 = u1 * img.naturalWidth;
+        const sy0 = v0 * img.naturalHeight;
+        const sy1 = v1 * img.naturalHeight;
+
+        this.faces.push({
+          isTexTri: true,
+          z: avgZ,
+          img,
+          tri: [p00, p10, p11],
+          uv: [
+            { x: sx0, y: sy0 },
+            { x: sx1, y: sy0 },
+            { x: sx1, y: sy1 },
+          ],
+        });
+        this.faces.push({
+          isTexTri: true,
+          z: avgZ,
+          img,
+          tri: [p00, p11, p01],
+          uv: [
+            { x: sx0, y: sy0 },
+            { x: sx1, y: sy1 },
+            { x: sx0, y: sy1 },
+          ],
+        });
+      }
+    }
+  }
+
   render(ctx) {
     this.faces.sort((a, b) => b.z - a.z);
     for (const item of this.faces) {
-      if (item.isLine) {
+      if (item.isTexTri) {
+        drawTexturedTriangle(ctx, item.img, item.tri, item.uv);
+      } else if (item.isLine) {
         ctx.strokeStyle = item.color;
         ctx.lineWidth = item.width;
         ctx.beginPath();
@@ -226,4 +293,56 @@ export class Scene3D {
 function normalize(v) {
   const len = Math.hypot(v.x, v.y, v.z) || 1;
   return { x: v.x / len, y: v.y / len, z: v.z / len };
+}
+
+function drawTexturedTriangle(ctx, img, tri, uv) {
+  const [p0, p1, p2] = tri;
+  const [t0, t1, t2] = uv;
+
+  // Backface cull
+  const cross = (p1.sx - p0.sx) * (p2.sy - p0.sy) - (p1.sy - p0.sy) * (p2.sx - p0.sx);
+  if (cross <= 0) return;
+
+  const denom = t0.x * (t2.y - t1.y) - t1.x * t2.y + t2.x * t1.y + (t1.x - t2.x) * t0.y;
+  if (Math.abs(denom) < 1e-4) return;
+
+  const m11 = -(t0.y * (p2.sx - p1.sx) - t1.y * p2.sx + t2.y * p1.sx + (t1.y - t2.y) * p0.sx) / denom;
+  const m12 = (t1.y * p2.sy + t0.y * (p1.sy - p2.sy) - t2.y * p1.sy + (t2.y - t1.y) * p0.sy) / denom;
+  const m21 = (t0.x * (p2.sx - p1.sx) - t1.x * p2.sx + t2.x * p1.sx + (t1.x - t2.x) * p0.sx) / denom;
+  const m22 = -(t1.x * p2.sy + t0.x * (p1.sy - p2.sy) - t2.x * p1.sy + (t2.x - t1.x) * p0.sy) / denom;
+  const dx =
+    (t0.x * (t2.y * p1.sx - t1.y * p2.sx) +
+      t0.y * (t1.x * p2.sx - t2.x * p1.sx) +
+      (t2.x * t1.y - t1.x * t2.y) * p0.sx) /
+    denom;
+  const dy =
+    (t0.x * (t2.y * p1.sy - t1.y * p2.sy) +
+      t0.y * (t1.x * p2.sy - t2.x * p1.sy) +
+      (t2.x * t1.y - t1.x * t2.y) * p0.sy) /
+    denom;
+
+  // Slightly expand clip triangle from centroid to eliminate subpixel seams
+  const cx = (p0.sx + p1.sx + p2.sx) / 3;
+  const cy = (p0.sy + p1.sy + p2.sy) / 3;
+  const expand = (p) => {
+    const vx = p.sx - cx;
+    const vy = p.sy - cy;
+    const len = Math.hypot(vx, vy) || 1;
+    return { x: p.sx + (vx / len) * 0.65, y: p.sy + (vy / len) * 0.65 };
+  };
+  const e0 = expand(p0);
+  const e1 = expand(p1);
+  const e2 = expand(p2);
+
+  ctx.save();
+  ctx.beginPath();
+  ctx.moveTo(e0.x, e0.y);
+  ctx.lineTo(e1.x, e1.y);
+  ctx.lineTo(e2.x, e2.y);
+  ctx.closePath();
+  ctx.clip();
+
+  ctx.transform(m11, m12, m21, m22, dx, dy);
+  ctx.drawImage(img, 0, 0);
+  ctx.restore();
 }
