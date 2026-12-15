@@ -45,7 +45,7 @@ export class Scene3D {
   }
 
   project(tv) {
-    const z = Math.max(0.4, tv.z);
+    const z = Math.max(0.25, tv.z);
     const scale = this.fov / z;
     return {
       sx: this.cx + tv.x * scale,
@@ -96,7 +96,7 @@ export class Scene3D {
   pushLine(v1, v2, color, width = 1.5) {
     const t1 = this.transform(v1);
     const t2 = this.transform(v2);
-    if (t1.z < 0.4 || t2.z < 0.4) return;
+    if (t1.z < 0.28 || t2.z < 0.28) return;
     const p1 = this.project(t1);
     const p2 = this.project(t2);
     this.faces.push({
@@ -111,13 +111,13 @@ export class Scene3D {
 
   pushGlowDot(v, radius, color) {
     const tv = this.transform(v);
-    if (tv.z < 0.4) return;
+    if (tv.z < 0.28) return;
     const pv = this.project(tv);
     this.faces.push({
       isDot: true,
       z: tv.z,
       pv,
-      radius: radius * (pv.scale / 120),
+      radius: Math.min(42, radius * (pv.scale / 120)),
       color,
     });
   }

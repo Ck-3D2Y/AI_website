@@ -171,12 +171,46 @@ function renderEra3(scene, progress) {
   scene.pushGlowDot({ x: 0.85, y: -0.78, z: retinaZ + 0.1 }, fires ? 8 : 5, fires ? '#34d399' : '#52525b');
 }
 
-function renderEra4(scene, progress, time) {
-  const count = state.era4.layers;
-  const spread = 0.42 + progress * 0.35;
+const NODE_WALKTHROUGH = [
+  {
+    tag: 'Node 1 / 4 · Input Layer (x₁, x₂)',
+    desc: 'Receives raw numbers—like pixel brightness or sensor readings—and passes them forward to every connected neuron in the next layer.',
+  },
+  {
+    tag: 'Node 2 / 4 · Hidden Neuron (z = Σ w·x + b)',
+    desc: 'Multiplies each incoming signal by a learned weight w, adds a bias b, and fires a non-linear activation if the pattern matches.',
+  },
+  {
+    tag: 'Node 3 / 4 · Deep Feature Node (a = tanh(z))',
+    desc: 'Combines simpler signals from earlier nodes into higher-level concepts—and passes error gradients backward during training.',
+  },
+  {
+    tag: 'Node 4 / 4 · Output Decision Node P(y = 1)',
+    desc: 'Squashes the final weighted sum into a probability (0–100%), compares it to the true answer, and sends error backward if wrong.',
+  },
+];
 
-  // Actual NVIDIA G80 GPU Die photo at the base
-  scene.pushTexturedSlab(0, 0.15, -0.75 - progress * 0.25, 2.4, 1.45, 0.14, eraPhotos[3], [44, 52, 64]);
+function renderEra4(scene, progress, time) {
+  const count = state.era4.layers; // default 4
+  const layerSpacing = 2.05;
+  // Camera flies forward into the network as you scroll (from in front of Layer 0 to Layer 3)
+  const flyDepth = progress * (count - 1) * layerSpacing;
+  const activeLayer = Math.min(count - 1, Math.floor(progress * count));
+
+  // Update live node-by-node explanation box
+  const walkTag = document.getElementById('node-walk-tag');
+  const walkDesc = document.getElementById('node-walk-desc');
+  const info = NODE_WALKTHROUGH[Math.min(NODE_WALKTHROUGH.length - 1, activeLayer)];
+  if (walkTag && walkTag.textContent !== info.tag) {
+    walkTag.textContent = info.tag;
+    walkDesc.textContent = info.desc;
+  }
+
+  // GPU Die slab positioned behind the output layer as the compute foundation
+  const gpuZ = -(count - 1) * layerSpacing + flyDepth - 1.2;
+  if (gpuZ < 2.2) {
+    scene.pushTexturedSlab(0, 0.25, gpuZ, 2.6, 1.55, 0.14, eraPhotos[3], [44, 52, 64]);
+  }
 
   if (state.era4.gradientWave >= 0) {
     state.era4.gradientWave -= 0.035;
@@ -185,36 +219,68 @@ function renderEra4(scene, progress, time) {
 
   const nodeCoords = [];
   for (let l = 0; l < count; l++) {
-    const z = 0.15 + l * spread * 0.45;
+    // Layer 0 starts near camera (z = 1.2) and moves toward/past camera as flyDepth increases
+    const z = 1.2 - l * layerSpacing + flyDepth;
+    const isActiveLayer = l === activeLayer;
     const isWave = state.era4.gradientWave >= 0 && Math.abs(state.era4.gradientWave - l) < 0.7;
-    scene.pushBox(
-      0,
-      -0.05,
-      z,
-      1.15,
-      1.15,
-      0.025,
-      isWave ? [212, 180, 117] : [45, 52, 68],
-      0.34,
-      isWave ? 0.3 : 0.05,
-      'rgba(255,255,255,0.2)'
-    );
+
+    // Only draw layers in front of or near the camera
+    if (z < 3.8) {
+      scene.pushBox(
+        0,
+        0,
+        z,
+        1.75,
+        1.45,
+        0.025,
+        isWave ? [212, 180, 117] : isActiveLayer ? [41, 151, 255] : [45, 52, 68],
+        isActiveLayer ? 0.26 : 0.16,
+        isWave || isActiveLayer ? 0.22 : 0.04,
+        isActiveLayer ? 'rgba(41,151,255,0.55)' : 'rgba(255,255,255,0.14)'
+      );
+    }
 
     const layerNodes = [];
     for (let r = -1; r <= 1; r += 2) {
       for (let c = -1; c <= 1; c += 2) {
-        const pt = { x: c * 0.3, y: -0.05 + r * 0.3, z };
+        const pt = { x: c * 0.52, y: r * 0.42, z };
         layerNodes.push(pt);
-        scene.pushGlowDot(pt, isWave ? 5.5 : 3.8, isWave ? '#d4b475' : '#2997ff');
+        const isFocusNode = isActiveLayer && r === -1 && c === -1;
+        scene.pushGlowDot(
+          pt,
+          isWave ? 8 : isFocusNode ? 9 : isActiveLayer ? 6 : 4,
+          isWave ? '#d4b475' : isFocusNode ? '#f59e0b' : isActiveLayer ? '#2997ff' : '#86868b'
+        );
       }
     }
     nodeCoords.push(layerNodes);
   }
 
+  // Draw synaptic connections + animated forward signal pulses
   for (let l = 0; l < count - 1; l++) {
-    for (const a of nodeCoords[l]) {
-      for (const b of nodeCoords[l + 1]) {
-        scene.pushLine(a, b, 'rgba(255, 255, 255, 0.16)', 1);
+    const highlightConn = l === activeLayer || l + 1 === activeLayer;
+    for (let i = 0; i < nodeCoords[l].length; i++) {
+      for (let j = 0; j < nodeCoords[l + 1].length; j++) {
+        const a = nodeCoords[l][i];
+        const b = nodeCoords[l + 1][j];
+        scene.pushLine(
+          a,
+          b,
+          highlightConn ? 'rgba(41, 151, 255, 0.38)' : 'rgba(255, 255, 255, 0.12)',
+          highlightConn ? 1.6 : 0.9
+        );
+        if (highlightConn && (i + j) % 2 === 0) {
+          const t = (time * 0.9 + (i + j) * 0.21) % 1;
+          scene.pushGlowDot(
+            {
+              x: a.x + (b.x - a.x) * t,
+              y: a.y + (b.y - a.y) * t,
+              z: a.z + (b.z - a.z) * t,
+            },
+            3.5,
+            '#f5f5f7'
+          );
+        }
       }
     }
   }

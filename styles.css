@@ -526,6 +526,33 @@ code {
   min-height: 165dvh;
 }
 
+.flow-chapter-walk {
+  min-height: 210dvh;
+}
+
+.node-walk-box {
+  margin-top: 12px;
+  padding: 12px 14px;
+  border-radius: 12px;
+  background: rgba(41, 151, 255, 0.08);
+  border: 1px solid rgba(41, 151, 255, 0.3);
+}
+
+.node-walk-tag {
+  display: block;
+  font-family: var(--font-mono);
+  font-size: 0.72rem;
+  font-weight: 600;
+  color: var(--accent);
+  margin-bottom: 4px;
+}
+
+.node-walk-desc {
+  margin: 0 !important;
+  font-size: 0.86rem !important;
+  color: var(--text) !important;
+}
+
 .editorial-card {
   pointer-events: auto;
   max-width: 390px;
