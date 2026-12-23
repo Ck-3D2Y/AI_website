@@ -3,336 +3,294 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>The Thinking Machine — How AI Came to Be</title>
-  <meta
-    name="description"
-    content="An interactive 3D explorable tracing how artificial intelligence evolved from the first mechanical computers to modern neural architectures."
-  />
+  <title>How Machines Learned to Think</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Chango&display=swap" rel="stylesheet" />
   <link rel="stylesheet" href="styles.css" />
 </head>
 <body>
-  <!-- Minimal Apple-style Frosted Header -->
-  <header class="top-bar" role="banner">
-    <a href="#hero" class="brand">The Thinking Machine</a>
+  <!-- golden gate bridge + centered circuit board behind everything -->
+  <div class="bg-bridge" aria-hidden="true"></div>
+  <canvas id="bg-circuit" aria-hidden="true"></canvas>
 
-    <div class="view-tabs" role="tablist" aria-label="Main Sections">
-      <button id="tab-history" class="view-tab active" role="tab" aria-selected="true" type="button">
-        History · 3D Flow
-      </button>
-      <button id="tab-ml" class="view-tab" role="tab" aria-selected="false" type="button">
-        How AI Works · Train &amp; Test
-      </button>
+  <header class="topbar">
+    <a href="#top" class="logo" data-i18n="logo">Thinking Machines</a>
+
+    <div class="tabs">
+      <button id="tab-history" class="tab active" type="button" data-i18n="tabHistory">History</button>
+      <button id="tab-lab" class="tab" type="button" data-i18n="tabLab">Train &amp; Test AI</button>
     </div>
 
-    <nav id="era-nav" class="era-nav" aria-label="Historical Eras">
-      <a href="#era-1" data-nav="0">1843 · Logic</a>
-      <a href="#era-2" data-nav="1">1951 · Mainframe</a>
-      <a href="#era-3" data-nav="2">1958 · Perceptron</a>
-      <a href="#era-4" data-nav="3">1986 · Deep Nets</a>
-      <a href="#era-5" data-nav="4">Today · Attention</a>
-    </nav>
-
-    <div class="top-actions">
-      <button id="theme-toggle" class="pill-btn" type="button" aria-pressed="false" title="Switch Dark / White theme">
-        Light
-      </button>
-      <button id="flow-hud-toggle" class="pill-btn" type="button" aria-pressed="false" title="Inspect Flow Timeline">
-        Flow
-      </button>
-      <button id="about-btn" class="pill-btn" type="button">About</button>
+    <div class="topbar-right">
+      <select id="lang-select" class="mini-btn" aria-label="Language">
+        <option value="en">EN</option>
+        <option value="es">ES</option>
+        <option value="fr">FR</option>
+      </select>
+      <button id="theme-btn" class="mini-btn" type="button">Light</button>
+      <button id="about-btn" class="mini-btn" type="button" data-i18n="about">About</button>
     </div>
   </header>
 
-  <div class="scroll-hairline" aria-hidden="true">
-    <div id="scroll-hairline-fill" class="scroll-hairline-fill"></div>
-  </div>
-
-  <!-- Hero Section: Stark Studio Black, Tight Typography -->
-  <div id="view-history">
-  <section id="hero" class="hero">
-    <div class="hero-inner">
-      <p class="hero-kicker">An Interactive History of Intelligence</p>
-      <h1 class="hero-title">From brass gears<br />to thinking machines.</h1>
-      <p class="hero-subtitle">
-        Before software could learn, engineers had to teach metal, glass, and electricity how to reason.
-        Scroll to explore five breakthroughs in 3D—and operate each machine yourself.
+  <!-- TAB 1: SIMPLE SCROLLABLE HISTORY -->
+  <main id="history-view" class="page">
+    <section id="top" class="intro">
+      <p class="kicker" data-i18n="kicker">Hack Club Explorables · Interactive Guide</p>
+      <h1 data-i18n="heroTitle">How did we go from brass gears to AI?</h1>
+      <p class="sub" data-i18n="heroSub">
+        AI didn't just appear out of nowhere. It started with spinning metal wheels, room-sized
+        vacuum tube calculators, and wired-up dials. Scroll down to see how each machine worked
+        and play with the interactive models.
       </p>
-      <div class="hero-actions">
-        <a href="#flow-stage" class="btn-primary">Begin the Journey</a>
-        <a href="#era-3" class="btn-link">Jump to 1958 Perceptron ›</a>
+      <div class="intro-btns">
+        <a href="#era-1" class="btn-primary" data-i18n="startBtn">Start at 1843</a>
+        <button id="jump-lab" class="btn-secondary" type="button" data-i18n="jumpBtn">Train an AI Model →</button>
       </div>
-    </div>
-  </section>
+    </section>
 
-  <!-- ===================================================================
-       FLOW STAGE: Sticky Full-Viewport 3D Studio + Scrollytelling Eras
-       =================================================================== -->
-  <main id="flow-stage" class="flow-stage">
-    <div class="sticky-viewport">
-      <canvas id="flow-canvas" aria-label="Interactive 3D hardware visualization"></canvas>
-
-      <!-- Subtle Drag-to-Orbit Hint -->
-      <div class="orbit-hint" aria-hidden="true">Drag anywhere in 3D space to orbit</div>
-
-      <!-- Optional Flow Sequence Inspector (hidden by default for clean Apple look) -->
-      <aside id="flow-hud" class="flow-hud hidden" aria-label="Flow Engine Inspector">
-        <div class="flow-hud-row">
-          <span class="hud-label">FLOW ENGINE</span>
-          <span id="flow-frame-type" class="frame-badge keyframe">KEYFRAME</span>
-        </div>
-        <div class="flow-hud-metrics">
-          <div><span class="m-key">FRAME</span><span id="flow-frame-num" class="m-val">000 / 479</span></div>
-          <div><span class="m-key">ERA</span><span id="flow-chapter-num" class="m-val">01 / 05</span></div>
-          <div><span class="m-key">RATE</span><span id="flow-cache-stat" class="m-val">60 FPS</span></div>
-        </div>
-        <input id="flow-scrubber" type="range" min="0" max="479" value="0" step="1" aria-label="Scrub Flow timeline" />
-      </aside>
-
-      <!-- Clean Interactive Micro-Lab for the Active Era -->
-      <section id="play-panel" class="play-panel" aria-live="polite"></section>
-    </div>
-
-    <!-- Scrollytelling Track -->
-    <div class="scroll-track">
-      <!-- Era 1: 1843–1936 -->
-      <article id="era-1" class="flow-chapter" data-chapter="0">
-        <div class="editorial-card">
-          <span class="era-year">1843 — 1936</span>
-          <h2>The first computers didn't think. They turned.</h2>
-          <figure class="archival-photo">
-            <img src="assets/era1-babbage.jpg" alt="Charles Babbage's Difference Engine" loading="lazy" />
-            <figcaption>Babbage’s Difference Engine · Science Museum</figcaption>
-          </figure>
-          <p>
-            Charles Babbage’s <strong>Analytical Engine</strong> used precision brass gears to store numbers
-            and repeat instructions. A century later, <strong>Alan Turing</strong> proved that a simple
-            moving tape reading <code>0</code> and <code>1</code> could simulate any mathematical thought.
-          </p>
-          <p class="interaction-cue">
-            Scroll to mesh the brass gears and unfold Turing’s tape head. Use the controls to step the tape.
-          </p>
-        </div>
-      </article>
-
-      <!-- Era 2: 1951 -->
-      <article id="era-2" class="flow-chapter" data-chapter="1">
-        <div class="editorial-card">
-          <span class="era-year">1951 · Ferranti Mark 1</span>
-          <h2>Vacuum tubes learn to play a game.</h2>
-          <figure class="archival-photo">
-            <img src="assets/era2-eniac.jpg" alt="ENIAC vacuum-tube mainframe computer" loading="lazy" />
-            <figcaption>ENIAC Vacuum-Tube Mainframe · U.S. Army</figcaption>
-          </figure>
-          <p>
-            Inside rooms filled with thousands of glowing glass vacuum tubes, <strong>Christopher Strachey</strong>
-            wrote one of the world’s first AI programs: a Checkers player on the Ferranti Mark 1.
-            Instead of memorizing moves, the computer searched future board states—branch by branch.
-          </p>
-          <p class="interaction-cue">
-            Scroll to open the mainframe chassis. Click <strong>Evaluate Move</strong> to trace a search tree through the tubes.
-          </p>
-        </div>
-      </article>
-
-      <!-- Era 3: 1958 -->
-      <article id="era-3" class="flow-chapter" data-chapter="2">
-        <div class="editorial-card">
-          <span class="era-year">1958 · Mark I Perceptron</span>
-          <h2>A machine wired like a brain.</h2>
-          <figure class="archival-photo">
-            <img src="assets/era3-perceptron.jpg" alt="1958 Mark I Perceptron hardware" loading="lazy" />
-            <figcaption>1958 Mark I Perceptron · Cornell Lab</figcaption>
-          </figure>
-          <p>
-            <strong>Frank Rosenblatt</strong> built the first hardware neural network. A 20×20 grid of
-            photocells acted as an eye, wired to motorized <strong>potentiometer dials</strong>. When it
-            guessed wrong, tiny motors physically turned the dials to adjust its weights.
-          </p>
-          <p class="interaction-cue">
-            Scroll to explode the Perceptron’s three hardware layers. Toggle pixels on the retina or turn the weight dials.
-          </p>
-        </div>
-      </article>
-
-      <!-- Era 4: 1986–2012 -->
-      <article id="era-4" class="flow-chapter flow-chapter-walk" data-chapter="3">
-        <div class="editorial-card">
-          <span class="era-year">1986 — 2012 · Inside a Neural Network</span>
-          <h2>Dive into a node and see how it thinks.</h2>
-          <figure class="archival-photo">
-            <img src="assets/era4-gpu.jpg" alt="NVIDIA G80 GPU silicon die" loading="lazy" />
-            <figcaption>Parallel GPU Silicon Die · Deep Learning Era</figcaption>
-          </figure>
-          <p>
-            Scroll to fly through the layers—or <strong>click any glowing node in 3D</strong> to
-            inspect its live inputs, weights, bias, and output signal.
-          </p>
-          <div id="node-walk-box" class="node-walk-box">
-            <span id="node-walk-tag" class="node-walk-tag">Node 1 / 4 · Input Layer</span>
-            <p id="node-walk-desc" class="node-walk-desc">
-              Receives raw numbers—like pixel brightness or sensor readings—and passes them forward to every connected neuron.
-            </p>
-          </div>
-        </div>
-      </article>
-
-      <!-- Era 5: Today -->
-      <article id="era-5" class="flow-chapter flow-chapter-tall" data-chapter="4">
-        <div class="editorial-card">
-          <span class="era-year">Today · Transformers</span>
-          <h2>Attention connects every idea at once.</h2>
-          <figure class="archival-photo">
-            <img src="assets/era5-wafer.jpg" alt="Modern silicon wafer for AI accelerators" loading="lazy" />
-            <figcaption>Modern AI Silicon Wafer · Parallel Compute</figcaption>
-          </figure>
-          <p>
-            Modern AI models abandoned step-by-step reading. Using <strong>self-attention</strong>,
-            every word looks at every other word simultaneously in high-dimensional space—weighing
-            context, meaning, and intent in a single parallel pass.
-          </p>
-          <p class="interaction-cue">
-            Click any word in the control bar to inspect its 3D attention beams across the compute core.
-          </p>
-        </div>
-      </article>
-    </div>
-  </main>
-  </div>
-
-  <!-- ===================================================================
-       TAB 2: HOW AI WORKS — Interactive ML Training & Testing Lab
-       Inspired by Stanford PAI (Probability for AI)
-       =================================================================== -->
-  <section id="view-ml" class="ml-lab-view hidden" aria-label="How AI Works: Train and Test a Model">
-    <div class="ml-lab-container">
-      <header class="ml-lab-header">
-        <p class="hero-kicker">Interactive Machine Learning Lab · Inspired by Stanford PAI</p>
-        <h1 class="ml-lab-title">How AI actually learns from data.</h1>
-        <p class="ml-lab-subtitle">
-          A model doesn't follow hand-written rules—it adjusts weights to separate examples,
-          measures error on held-out <strong>test data</strong>, and outputs calibrated probabilities.
+    <!-- ERA 1 -->
+    <section id="era-1" class="era-card">
+      <div class="era-text">
+        <span class="era-tag" data-i18n="e1Tag">1843 – 1936 · Mechanical Logic</span>
+        <h2 data-i18n="e1Title">1. Computers used to just turn gears.</h2>
+        <figure class="photo">
+          <img src="assets/era1-babbage.jpg" alt="Babbage Difference Engine" loading="lazy" />
+          <figcaption>Babbage's Difference Engine (Science Museum)</figcaption>
+        </figure>
+        <p data-i18n="e1Body">
+          Charles Babbage designed a mechanical calculator out of brass gearwheels. Later, Alan Turing
+          showed that a simple machine reading <code>0</code> and <code>1</code> off a paper tape
+          could solve any math problem.
         </p>
-      </header>
+        <div class="controls">
+          <div class="ctrl-head">
+            <strong>Turing Tape</strong>
+            <span id="e1-bit">Bit: 1</span>
+          </div>
+          <div class="btn-row">
+            <button id="t-left" class="btn-sm" type="button">‹ Left</button>
+            <button id="t-flip" class="btn-sm" type="button">Flip (0↔1)</button>
+            <button id="t-right" class="btn-sm" type="button">Right ›</button>
+          </div>
+          <p id="e1-tape" class="mono-note">Tape: [1 0 1 1 0 1 0]</p>
+        </div>
+      </div>
+      <div class="era-canvas-wrap">
+        <canvas id="c-era-1" width="380" height="320"></canvas>
+        <small>hover to tilt · spins as you scroll</small>
+      </div>
+    </section>
 
-      <div class="ml-explainer-strip">
-        <div class="explainer-step">
-          <span class="step-num">01 · Split</span>
-          <strong>Train vs. Test</strong>
-          <p>Solid dots train the model. Outlined diamonds are held out to test if it truly generalizes.</p>
+    <!-- ERA 2 -->
+    <section id="era-2" class="era-card">
+      <div class="era-text">
+        <span class="era-tag" data-i18n="e2Tag">1951 · Vacuum Tube Mainframes</span>
+        <h2 data-i18n="e2Title">2. A room-sized computer plays Checkers.</h2>
+        <figure class="photo">
+          <img src="assets/era2-eniac.jpg" alt="ENIAC mainframe" loading="lazy" />
+          <figcaption>ENIAC Vacuum-Tube Mainframe (U.S. Army)</figcaption>
+        </figure>
+        <p data-i18n="e2Body">
+          Early computers were huge steel cabinets packed with glowing glass vacuum tubes. In 1951,
+          Christopher Strachey wrote one of the first AI programs—it played Checkers by searching
+          ahead down a tree of possible moves.
+        </p>
+        <div class="controls">
+          <div class="ctrl-head">
+            <strong>Move Search Tree</strong>
+            <span id="e2-branch">Branch 2/3</span>
+          </div>
+          <button id="f-next" class="btn-sm primary" type="button">Check Next Move</button>
         </div>
-        <div class="explainer-step">
-          <span class="step-num">02 · Train</span>
-          <strong>Gradient Descent</strong>
-          <p>Each epoch nudges weights to reduce prediction error (loss) across the training set.</p>
+      </div>
+      <div class="era-canvas-wrap">
+        <canvas id="c-era-2" width="380" height="320"></canvas>
+        <small>hover to tilt · spins as you scroll</small>
+      </div>
+    </section>
+
+    <!-- ERA 3 -->
+    <section id="era-3" class="era-card">
+      <div class="era-text">
+        <span class="era-tag" data-i18n="e3Tag">1958 · Mark I Perceptron</span>
+        <h2 data-i18n="e3Title">3. The first physical neural network.</h2>
+        <figure class="photo">
+          <img src="assets/era3-perceptron.jpg" alt="1958 Mark I Perceptron" loading="lazy" />
+          <figcaption>Frank Rosenblatt's Mark I Perceptron (Cornell Lab)</figcaption>
+        </figure>
+        <p data-i18n="e3Body">
+          No Python yet! Frank Rosenblatt wired a 400-pixel camera to motorized dials
+          (potentiometers). When the machine guessed wrong, little motors physically turned the
+          dials to update its weights.
+        </p>
+        <div class="controls">
+          <div class="ctrl-head">
+            <strong>Perceptron Dials</strong>
+            <span id="e3-lamp">LAMP: ON</span>
+          </div>
+          <label class="slider-lbl">Top Dial w₁: <span id="d0-val">0.65</span>
+            <input id="d0" type="range" min="-1" max="1" step="0.05" value="0.65" />
+          </label>
+          <label class="slider-lbl">Bottom Dial w₂: <span id="d1-val">-0.35</span>
+            <input id="d1" type="range" min="-1" max="1" step="0.05" value="-0.35" />
+          </label>
+          <button id="p-inv" class="btn-sm" type="button">Invert Retina Pattern</button>
         </div>
-        <div class="explainer-step">
-          <span class="step-num">03 · Test</span>
-          <strong>Probability Probe</strong>
-          <p>Hover or click the canvas to test any new input and inspect the model's exact confidence.</p>
+      </div>
+      <div class="era-canvas-wrap">
+        <canvas id="c-era-3" width="380" height="320"></canvas>
+        <small>hover to tilt · spins as you scroll</small>
+      </div>
+    </section>
+
+    <!-- ERA 4 -->
+    <section id="era-4" class="era-card">
+      <div class="era-text">
+        <span class="era-tag" data-i18n="e4Tag">1986 – 2012 · Deep Neural Nets</span>
+        <h2 data-i18n="e4Title">4. Click any node to see how it thinks.</h2>
+        <figure class="photo">
+          <img src="assets/era4-gpu.jpg" alt="NVIDIA G80 GPU die" loading="lazy" />
+          <figcaption>GPU Silicon Die (Deep Learning Era)</figcaption>
+        </figure>
+        <p data-i18n="e4Body">
+          Modern networks stack layers of nodes. Click any glowing node in the diagram (or use
+          Prev/Next) to inspect its live inputs, weights, and output.
+        </p>
+        <div class="controls">
+          <div class="ctrl-head">
+            <strong id="n4-name">Input · Node 1</strong>
+            <span id="n4-out">Out: 0.80</span>
+          </div>
+          <p id="n4-why" class="small-note">Takes a raw input number and passes it to the next layer.</p>
+          <div id="n4-sliders"></div>
+          <p id="n4-eq" class="mono-note">x1 = 0.80</p>
+          <div class="btn-row">
+            <button id="n-prev" class="btn-sm" type="button">‹ Prev Node</button>
+            <button id="n-grad" class="btn-sm primary" type="button">Send Gradient</button>
+            <button id="n-next" class="btn-sm" type="button">Next Node ›</button>
+          </div>
+        </div>
+      </div>
+      <div class="era-canvas-wrap">
+        <canvas id="c-era-4" width="380" height="320"></canvas>
+        <small>click any node to inspect it</small>
+      </div>
+    </section>
+
+    <!-- ERA 5 -->
+    <section id="era-5" class="era-card">
+      <div class="era-text">
+        <span class="era-tag" data-i18n="e5Tag">Today · Transformers</span>
+        <h2 data-i18n="e5Title">5. Attention connects every word at once.</h2>
+        <figure class="photo">
+          <img src="assets/era5-wafer.jpg" alt="Modern silicon wafer" loading="lazy" />
+          <figcaption>Modern AI Silicon Wafer</figcaption>
+        </figure>
+        <p data-i18n="e5Body">
+          Instead of reading left-to-right one word at a time, transformers use <strong>self-attention</strong>
+          so every word can weigh how much it relates to every other word in parallel.
+        </p>
+        <div class="controls">
+          <div class="ctrl-head">
+            <strong>Pick a word to inspect attention:</strong>
+            <span id="e5-tok">"computer"</span>
+          </div>
+          <div id="e5-btns" class="btn-row"></div>
+        </div>
+      </div>
+      <div class="era-canvas-wrap">
+        <canvas id="c-era-5" width="380" height="320"></canvas>
+        <small>hover to tilt · spins as you scroll</small>
+      </div>
+    </section>
+  </main>
+
+  <!-- TAB 2: TRAIN & TEST AN ML MODEL -->
+  <section id="lab-view" class="page hidden">
+    <div class="intro">
+      <p class="kicker" data-i18n="labKicker">Inspired by Stanford PAI · Interactive ML Lab</p>
+      <h1 data-i18n="labTitle">Train a real model &amp; test it.</h1>
+      <p class="sub" data-i18n="labSub">
+        Circles train the model. White-outlined diamonds are held out as a <strong>test set</strong>
+        to see if it actually learned or just memorized.
+      </p>
+    </div>
+
+    <div class="lab-grid">
+      <div class="plot-card">
+        <div class="ctrl-head">
+          <strong id="plot-name">Car Sensor Safety (Brake vs. Safe)</strong>
+          <span id="probe-text" class="mono-note">Hover plot to test a point</span>
+        </div>
+        <canvas id="ml-plot"></canvas>
+        <div class="legend">
+          <span><i class="dot blue"></i> Class 1 (Brake)</span>
+          <span><i class="dot gold"></i> Class 0 (Safe)</span>
+          <span><i class="dot diamond"></i> Outlined = Test Set</span>
         </div>
       </div>
 
-      <div class="ml-workspace">
-        <div class="ml-canvas-card">
-          <div class="ml-canvas-top">
-            <span id="ml-plot-title" class="ml-badge">Car Sensor Safety (Brake vs. Safe)</span>
-            <span id="ml-probe-readout" class="ml-probe">Hover canvas to test a prediction</span>
-          </div>
-          <canvas id="ml-canvas" aria-label="Interactive ML training and testing plot"></canvas>
-          <div class="ml-legend">
-            <span><i class="dot class-1"></i> Class 1 (Brake / Positive)</span>
-            <span><i class="dot class-0"></i> Class 0 (Safe / Negative)</span>
-            <span><i class="dot test-ring"></i> Outlined = Held-out Test Point</span>
+      <aside class="ctrl-card">
+        <div class="metrics">
+          <div><small>EPOCH</small><strong id="m-epoch">0</strong></div>
+          <div><small>TRAIN</small><strong id="m-train">—</strong></div>
+          <div><small>TEST</small><strong id="m-test">—</strong></div>
+          <div><small>LOSS</small><strong id="m-loss">—</strong></div>
+        </div>
+
+        <canvas id="loss-graph" height="64"></canvas>
+
+        <div class="ctrl-block">
+          <label>Dataset</label>
+          <div class="btn-row">
+            <button class="btn-sm active" data-ds="cars" type="button">Cars</button>
+            <button class="btn-sm" data-ds="moons" type="button">Moons</button>
+            <button class="btn-sm" data-ds="spiral" type="button">Spiral</button>
           </div>
         </div>
 
-        <aside class="ml-controls-card">
-          <div class="ml-metrics-grid">
-            <div class="ml-metric">
-              <span class="m-key">EPOCH</span>
-              <span id="ml-epoch" class="ml-val">0</span>
-            </div>
-            <div class="ml-metric">
-              <span class="m-key">TRAIN ACC</span>
-              <span id="ml-train-acc" class="ml-val">—</span>
-            </div>
-            <div class="ml-metric">
-              <span class="m-key">TEST ACC</span>
-              <span id="ml-test-acc" class="ml-val">—</span>
-            </div>
-            <div class="ml-metric">
-              <span class="m-key">LOSS</span>
-              <span id="ml-loss" class="ml-val">—</span>
-            </div>
+        <div class="ctrl-block">
+          <label>Brain Size</label>
+          <div class="btn-row">
+            <button class="btn-sm" data-arch="tiny" type="button">1 Neuron</button>
+            <button class="btn-sm active" data-arch="med" type="button">4×4 Net</button>
+            <button class="btn-sm" data-arch="big" type="button">6×6 Deep</button>
           </div>
+        </div>
 
-          <canvas id="ml-loss-chart" class="ml-loss-chart" height="68" aria-label="Loss curve"></canvas>
+        <label class="slider-lbl">Train / Test Split: <span id="split-val">75% Train</span>
+          <input id="split-slider" type="range" min="50" max="90" step="5" value="75" />
+        </label>
 
-          <div class="lab-slider-group">
-            <div class="lab-slider-head"><span>Dataset</span></div>
-            <div class="lab-row">
-              <button type="button" class="lab-btn active" data-ml-ds="cars">Cars</button>
-              <button type="button" class="lab-btn" data-ml-ds="moons">Moons</button>
-              <button type="button" class="lab-btn" data-ml-ds="spiral">Spiral</button>
-            </div>
-          </div>
+        <label class="slider-lbl">Learning Rate: <span id="lr-val">0.12</span>
+          <input id="lr-slider" type="range" min="0.02" max="0.40" step="0.02" value="0.12" />
+        </label>
 
-          <div class="lab-slider-group">
-            <div class="lab-slider-head"><span>Model Architecture</span></div>
-            <div class="lab-row">
-              <button type="button" class="lab-btn" data-ml-arch="linear">1 Neuron</button>
-              <button type="button" class="lab-btn active" data-ml-arch="mlp">4×4 Net</button>
-              <button type="button" class="lab-btn" data-ml-arch="deep">6×6 Deep</button>
-            </div>
-          </div>
-
-          <div class="lab-slider-group">
-            <div class="lab-slider-head">
-              <label for="ml-split">Train / Test Split</label>
-              <output id="ml-split-out">75% Train</output>
-            </div>
-            <input id="ml-split" type="range" min="50" max="90" step="5" value="75" />
-          </div>
-
-          <div class="lab-slider-group">
-            <div class="lab-slider-head">
-              <label for="ml-lr">Learning Rate (η)</label>
-              <output id="ml-lr-out">0.12</output>
-            </div>
-            <input id="ml-lr" type="range" min="0.02" max="0.40" step="0.02" value="0.12" />
-          </div>
-
-          <div class="lab-row">
-            <button id="ml-paint-toggle" class="lab-btn" type="button">Add Point: Class 1</button>
-          </div>
-
-          <div class="lab-row">
-            <button id="ml-train-btn" class="lab-btn active" type="button">Pause Training</button>
-            <button id="ml-step-btn" class="lab-btn" type="button">Step</button>
-            <button id="ml-reset-btn" class="lab-btn" type="button">Reset</button>
-          </div>
-        </aside>
-      </div>
+        <div class="btn-row">
+          <button id="paint-btn" class="btn-sm" type="button">Click Plot = Add Class 1</button>
+        </div>
+        <div class="btn-row">
+          <button id="run-btn" class="btn-sm active" type="button">Pause</button>
+          <button id="step-btn" class="btn-sm" type="button">Step</button>
+          <button id="reset-btn" class="btn-sm" type="button">Reset</button>
+        </div>
+      </aside>
     </div>
   </section>
 
-  <!-- About Modal -->
-  <dialog id="about-dialog" class="about-dialog">
-    <div class="dialog-head">
-      <h2>About This Explorable</h2>
-      <button id="close-about" class="close-btn" type="button" aria-label="Close">✕</button>
+  <dialog id="about-modal" class="modal">
+    <div class="modal-top">
+      <h3>About This Explorable</h3>
+      <button id="close-modal" type="button">✕</button>
     </div>
     <p>
-      <strong>The Thinking Machine</strong> is built for
-      <a href="https://explorables.hackclub.com/submission-guidelines" target="_blank" rel="noopener noreferrer">Hack Club Explorables</a>
-      using a Flow-inspired scroll-scrubbed 3D canvas engine.
+      Built for <a href="https://explorables.hackclub.com/submission-guidelines" target="_blank" rel="noopener">Hack Club Explorables</a>
+      using plain HTML, CSS, and JavaScript—no frameworks or AI-generated images.
     </p>
-    <p>
-      Every 3D machine—from Babbage’s brass gears to the 1958 Mark I Perceptron—is rendered
-      procedurally in vanilla JavaScript with zero AI-generated images or external dependencies.
-    </p>
+    <p>All computer &amp; Golden Gate Bridge photos are public images from Wikimedia Commons.</p>
   </dialog>
 
-  <script type="module" src="js/main.js"></script>
+  <script type="module" src="js/app.js"></script>
 </body>
 </html>
